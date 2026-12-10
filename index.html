@@ -12,7 +12,7 @@
     .tab-btn-active { background-color: #1e293b; color: #ffffff; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2); }
     .alert-yellow { background-color: #fef08a !important; }
     .alert-orange { background-color: #fed7aa !important; }
-    .loader { border: 3px solid #cbd5e1; border-top: 3px solid #2563eb; border-radius: 50%; width: 20px; height: 20px; animation: spin 0.7s linear infinite; }
+    .loader { border: 3px solid #cbd5e1; border-top: 3px solid #2563eb; border-radius: 50%; width: 18px; height: 18px; animation: spin 0.7s linear infinite; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
   </style>
 </head>
@@ -27,12 +27,15 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Cheque Management Tracker (QAR)</h1>
-          <p class="text-xs text-slate-400">Multi-Villa Pro • Direct Row Editing & Auto Alerts</p>
+          <p class="text-xs text-slate-400">Multi-Villa Pro • Fast Cache, Merged PDF & Auto WhatsApp</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button onclick="loadSheetData()" class="bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-700 flex items-center gap-1.5 transition">
+        <button onclick="triggerWhatsAppNow()" id="btnWaTest" class="bg-green-600 hover:bg-green-500 text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
+          <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Report
+        </button>
+        <button onclick="loadSheetData(true)" class="bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-700 flex items-center gap-1.5 transition">
           <i class="fa-solid fa-rotate"></i> Sync Sheet
         </button>
         <button onclick="openNewVillaModal()" class="bg-emerald-600 hover:bg-emerald-500 text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
@@ -46,24 +49,27 @@
 
     <!-- NAVIGATION TABS -->
     <div class="bg-white border-b border-slate-200 text-slate-600">
-      <div class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto">
-        <button onclick="switchMainView('dashboard')" id="btn-view-dashboard" class="tab-btn-active px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition">
-          <i class="fa-solid fa-chart-pie"></i> DASHBOARD
-        </button>
-        <button onclick="switchMainView('villas')" id="btn-view-villas" class="px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap transition">
-          <i class="fa-solid fa-table-list"></i> VILLA SHEETS (<span id="totalVillasBadge">0</span>)
-        </button>
-        <button onclick="switchMainView('search')" id="btn-view-search" class="px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap transition">
-          <i class="fa-solid fa-magnifying-glass"></i> SEARCH CHEQUE / DATE
-        </button>
+      <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+        <div class="flex items-center gap-2">
+          <button onclick="switchMainView('dashboard')" id="btn-view-dashboard" class="tab-btn-active px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition">
+            <i class="fa-solid fa-chart-pie"></i> DASHBOARD
+          </button>
+          <button onclick="switchMainView('villas')" id="btn-view-villas" class="px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap transition">
+            <i class="fa-solid fa-table-list"></i> VILLA SHEETS (<span id="totalVillasBadge">0</span>)
+          </button>
+          <button onclick="switchMainView('search')" id="btn-view-search" class="px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap transition">
+            <i class="fa-solid fa-magnifying-glass"></i> SEARCH CHEQUE / DATE
+          </button>
+        </div>
+        <span id="lastSyncLabel" class="text-[11px] text-slate-400 font-medium whitespace-nowrap"></span>
       </div>
     </div>
   </header>
 
   <!-- SYNC LOADING BAR -->
-  <div id="syncBar" class="hidden bg-blue-600 text-white text-xs font-medium py-2 px-4 flex items-center justify-center gap-2">
+  <div id="syncBar" class="hidden bg-blue-600 text-white text-xs font-medium py-1.5 px-4 flex items-center justify-center gap-2">
     <div class="loader border-white/30 border-t-white"></div>
-    <span>Google Sheet সিঙ্ক হচ্ছে...</span>
+    <span id="syncBarText">Google Sheet সিঙ্ক হচ্ছে...</span>
   </div>
 
   <!-- MAIN WORKSPACE -->
@@ -73,10 +79,14 @@
     <section id="view-dashboard" class="space-y-6">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         
+        <!-- TODAY CARD -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border-l-4 border-rose-600">
           <div class="flex justify-between items-start">
             <div>
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg">Today's Cheques</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg">Today's Cheques</span>
+                <span id="kpiTodayCountBadge" class="text-[11px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-full">0 টি</span>
+              </div>
               <h2 id="kpiTodayAmount" class="text-2xl font-extrabold text-slate-900 mt-2">QAR 0.00</h2>
               <p id="kpiTodayDate" class="text-xs text-slate-500 mt-0.5"></p>
             </div>
@@ -85,10 +95,14 @@
           <div id="kpiTodayBanks" class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs"></div>
         </div>
 
+        <!-- TOMORROW CARD -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border-l-4 border-amber-500">
           <div class="flex justify-between items-start">
             <div>
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg">Tomorrow (Keep Ready)</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg">Tomorrow (Keep Ready)</span>
+                <span id="kpiTomorrowCountBadge" class="text-[11px] font-extrabold text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full">0 টি</span>
+              </div>
               <h2 id="kpiTomorrowAmount" class="text-2xl font-extrabold text-slate-900 mt-2">QAR 0.00</h2>
               <p id="kpiTomorrowDate" class="text-xs text-slate-500 mt-0.5"></p>
             </div>
@@ -97,10 +111,14 @@
           <div id="kpiTomorrowBanks" class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs"></div>
         </div>
 
+        <!-- NEXT 7 DAYS CARD -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border-l-4 border-blue-600">
           <div class="flex justify-between items-start">
             <div>
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">Next 7 Days Total</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">Next 7 Days Total</span>
+                <span id="kpi7DaysCountBadge" class="text-[11px] font-extrabold text-blue-900 bg-blue-100 px-2 py-0.5 rounded-full">0 টি</span>
+              </div>
               <h2 id="kpi7DaysAmount" class="text-2xl font-extrabold text-slate-900 mt-2">QAR 0.00</h2>
               <p id="kpi7DaysCount" class="text-xs text-slate-500 mt-0.5"></p>
             </div>
@@ -114,7 +132,7 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
           <div>
-            <h3 class="font-extrabold text-slate-900 text-base">আগামী ৭ দিনের চেক তালিকা</h3>
+            <h3 class="font-extrabold text-slate-900 text-base">আগামী ৭ দিনের চেক তালিকা (Today + Next 7 Days)</h3>
             <p class="text-xs text-slate-500">ব্যাংকে পর্যাপ্ত ব্যালেন্স রাখুন</p>
           </div>
           <span id="upcomingCountPill" class="bg-slate-900 text-white text-xs font-bold px-3 py-1 rounded-full">0 Cheques</span>
@@ -143,9 +161,19 @@
     <section id="view-villas" class="hidden space-y-5">
       <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div id="villaTabsBar" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0"></div>
-        <button onclick="openAddChequesForCurrentTab()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0">
-          <i class="fa-solid fa-plus"></i> Add Cheques to <span id="currentTabBtnLabel">Villa</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <!-- MERGED PDF UPLOAD & VIEW CONTROLS -->
+          <input type="file" id="villaPdfInput" accept="application/pdf" class="hidden" onchange="handleVillaPdfUpload(event)">
+          <button onclick="document.getElementById('villaPdfInput').click()" id="btnUploadVillaPdf" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition">
+            <i class="fa-solid fa-file-pdf"></i> Upload Merged PDF
+          </button>
+          <a id="btnViewVillaPdf" href="#" target="_blank" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition">
+            <i class="fa-solid fa-eye"></i> View Merged PDF
+          </a>
+          <button onclick="openAddChequesForCurrentTab()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> Add Cheques to <span id="currentTabBtnLabel">Villa</span>
+          </button>
+        </div>
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
@@ -160,8 +188,8 @@
         </div>
 
         <div class="bg-slate-50 px-5 py-3 border-b border-slate-300 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm font-bold text-slate-800">
-          <div class="text-slate-600 text-xs">💡 ঘরের ওপর ক্লিক করে সরাসরি এডিট করে ডানপাশের <b>Save</b> বাটনে ক্লিক করুন।</div>
-          <div class="flex flex-wrap items-center gap-5">
+          <div class="text-slate-600 text-xs">💡 ঘরের ওপর ক্লিক করে এডিট করে ডানপাশের <b>Save</b> বাটনে ক্লিক করুন।</div>
+          <div class="flex flex-wrap items-center gap-4">
             <span id="sheetSummaryCount" class="bg-slate-200 px-3 py-1 rounded-lg">Total Cheques: 0</span>
             <span id="sheetSummaryTotal" class="text-slate-900">QAR 0.00</span>
             <span id="sheetSummaryStatus" class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-lg">Done: 0 | Pending: 0</span>
@@ -186,6 +214,15 @@
             </thead>
             <tbody id="villaSheetTableBody" class="divide-y divide-slate-200"></tbody>
           </table>
+        </div>
+
+        <!-- PAGINATION BAR FOR FAST PERFORMANCE -->
+        <div id="villaPaginationBar" class="hidden bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between text-xs">
+          <span id="pageInfoText" class="font-bold text-slate-600">Page 1</span>
+          <div class="flex gap-2">
+            <button onclick="changeVillaPage(-1)" id="btnPrevPage" class="px-3 py-1.5 bg-white border rounded-lg font-bold hover:bg-slate-100 disabled:opacity-40">← Prev</button>
+            <button onclick="changeVillaPage(1)" id="btnNextPage" class="px-3 py-1.5 bg-white border rounded-lg font-bold hover:bg-slate-100 disabled:opacity-40">Next →</button>
+          </div>
         </div>
       </div>
     </section>
@@ -288,23 +325,26 @@
           </div>
         </div>
 
-        <details class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+        <!-- CUSTOM COUNT AUTO-FILL SECTION -->
+        <details open class="bg-blue-50 border border-blue-200 rounded-xl p-3.5">
           <summary class="text-xs font-bold text-blue-800 cursor-pointer">
-            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> ১ বছরের চেক এক ক্লিকে Auto-Fill করতে এখানে ক্লিক করুন
+            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> যেকোনো সংখ্যক চেক এক ক্লিকে Auto-Fill করুন
           </summary>
-          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 mt-3 pt-3 border-t border-blue-200">
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 mt-3 pt-3 border-t border-blue-200">
             <div>
               <label class="block text-[11px] font-semibold mb-1">Default Bank</label>
-              <select id="autoBank" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+              <select id="autoBank" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white font-bold">
                 <option value="CBQ">CBQ</option>
                 <option value="QNB">QNB</option>
                 <option value="QIB">QIB</option>
                 <option value="Doha Bank">Doha Bank</option>
+                <option value="Masraf Al Rayan">Masraf Al Rayan</option>
+                <option value="Dukhan Bank">Dukhan Bank</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold mb-1">Start No.</label>
-              <input type="number" id="autoStartNo" placeholder="710" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+              <label class="block text-[11px] font-semibold mb-1">Start Cheque No.</label>
+              <input type="number" id="autoStartNo" placeholder="710" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white font-mono">
             </div>
             <div>
               <label class="block text-[11px] font-semibold mb-1">Start Date</label>
@@ -312,20 +352,17 @@
             </div>
             <div>
               <label class="block text-[11px] font-semibold mb-1">Amount (QAR)</label>
-              <input type="number" id="autoAmount" placeholder="14000" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+              <input type="number" id="autoAmount" placeholder="14000" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white font-bold">
             </div>
             <div>
               <label class="block text-[11px] font-semibold mb-1">Payee Name</label>
               <input type="text" id="autoPayee" placeholder="DOHA BANK" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
             </div>
             <div>
-              <label class="block text-[11px] font-semibold mb-1">Count</label>
+              <label class="block text-[11px] font-semibold mb-1 text-blue-900">কয়টি চেক (Count) *</label>
               <div class="flex gap-1">
-                <select id="autoCount" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
-                  <option value="12" selected>12 Mos</option>
-                  <option value="24">24 Mos</option>
-                </select>
-                <button type="button" onclick="autoGenerateRows()" class="bg-blue-600 text-white text-xs font-bold px-3 rounded-lg">Fill</button>
+                <input type="number" id="autoCount" min="1" max="120" value="12" placeholder="যেমন: 12" class="w-full border-2 border-blue-400 rounded-lg px-2 py-1.5 text-xs bg-white font-extrabold text-center">
+                <button type="button" onclick="autoGenerateRows()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 rounded-lg shrink-0">Fill</button>
               </div>
             </div>
           </div>
@@ -374,15 +411,35 @@
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbziTwg2VYcftUuDx4o2qsH3saLBfFxhZBdk_xGhDf1nZ1SdUZUaZpUtn2-B2veaaJpF/exec";
     // =========================================================================
 
+    const CACHE_KEY = 'cheque_tracker_cache_v2';
+    const ROWS_PER_PAGE = 50;
+
     let villas = [];
     let allCheques = [];
     let activeVillaTab = '';
+    let currentVillaPage = 1;
     let formRows = [];
 
+    // স্থানীয় টাইমজোন অনুযায়ী নিখুঁত YYYY-MM-DD তারিখ বের করা
     function getDateOffsetStr(days = 0) {
       const d = new Date();
+      d.setHours(12, 0, 0, 0);
       d.setDate(d.getDate() + days);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // যেকোনো ফরম্যাটের তারিখকে YYYY-MM-DD তে রূপান্তর করা
+    function cleanDateStr(raw) {
+      if (!raw) return '';
+      const s = String(raw).trim();
+      const ymd = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (ymd) return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+      return s.slice(0, 10);
     }
 
     function formatQAR(num) {
@@ -400,18 +457,19 @@
         return { label: 'Bounced', alertClass: 'bg-rose-100 text-rose-800 font-bold', isDone: false };
       }
 
-      if (!c.chequeDate) return { label: 'Pending', alertClass: '', isDone: false };
+      const cDate = cleanDateStr(c.chequeDate);
+      if (!cDate) return { label: 'Pending', alertClass: '', isDone: false };
 
       const todayStr = getDateOffsetStr(0);
-      const today = new Date(todayStr + 'T00:00:00');
-      const target = new Date(c.chequeDate + 'T00:00:00');
+      const today = new Date(todayStr + 'T12:00:00');
+      const target = new Date(cDate + 'T12:00:00');
       const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
 
       if (diffDays < 0) {
-        return { label: 'Done', alertClass: '', isDone: true };
+        return { label: 'Overdue / Done', alertClass: 'bg-slate-200 text-slate-700', isDone: false };
       }
       if (diffDays === 0) {
-        return { label: 'Due Today', alertClass: 'bg-rose-500 text-white font-extrabold animate-pulse', isDone: false };
+        return { label: 'Due Today', alertClass: 'bg-rose-600 text-white font-extrabold animate-pulse', isDone: false };
       }
       if (diffDays <= 3) {
         return { label: `${diffDays} Days Left`, alertClass: 'alert-orange font-bold text-amber-900', isDone: false, alertType: 'orange' };
@@ -423,25 +481,52 @@
       return { label: `${diffDays} Days Left`, alertClass: '', isDone: false };
     }
 
-    async function loadSheetData() {
-      document.getElementById('syncBar').classList.remove('hidden');
+    function applyDataToUI(data) {
+      villas = data.villas || [];
+      allCheques = (data.cheques || []).map(c => ({
+        ...c,
+        chequeDate: cleanDateStr(c.chequeDate)
+      }));
+
+      document.getElementById('totalVillasBadge').innerText = villas.length;
+      if ((!activeVillaTab || !villas.some(v => v.tabName === activeVillaTab)) && villas.length > 0) {
+        activeVillaTab = villas[0].tabName;
+      }
+
+      renderDashboard();
+      renderVillaSheetView();
+      renderSearchView();
+    }
+
+    async function loadSheetData(forceToast = false) {
+      // ১. প্রথমে Instant Cache থেকে ডাটা লোড করে UI দেখানো (০.১ সেকেন্ডে ওপেন হবে)
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached && allCheques.length === 0) {
+        try {
+          const parsed = JSON.parse(cached);
+          applyDataToUI(parsed);
+        } catch (e) {}
+      }
+
+      // ২. ব্যাকগ্রাউন্ডে Google Sheet থেকে ফ্রেশ ডাটা আনা
+      const syncBar = document.getElementById('syncBar');
+      document.getElementById('syncBarText').innerText = 'Google Sheet থেকে সর্বশেষ ডাটা সিঙ্ক হচ্ছে...';
+      syncBar.classList.remove('hidden');
+
       try {
-        const res = await fetch(SCRIPT_URL);
+        const res = await fetch(SCRIPT_URL + '?t=' + Date.now());
         const data = await res.json();
         if (data.status === 'success') {
-          villas = data.villas || [];
-          allCheques = data.cheques || [];
-          document.getElementById('totalVillasBadge').innerText = villas.length;
-          if (!activeVillaTab && villas.length > 0) activeVillaTab = villas[0].tabName;
-          renderDashboard();
-          renderVillaSheetView();
-          renderSearchView();
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+          applyDataToUI(data);
+          const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          document.getElementById('lastSyncLabel').innerText = `Synced: ${nowTime}`;
         }
       } catch (err) {
         console.error(err);
-        alert("ডাটা লোড করতে সমস্যা হয়েছে।");
+        if (forceToast) alert("ডাটা লোড করতে সমস্যা হয়েছে। ইন্টারনেট চেক করুন।");
       } finally {
-        document.getElementById('syncBar').classList.add('hidden');
+        syncBar.classList.add('hidden');
       }
     }
 
@@ -453,18 +538,26 @@
       document.getElementById('kpiTodayDate').innerText = `Date: ${today}`;
       document.getElementById('kpiTomorrowDate').innerText = `Date: ${tomorrow}`;
 
-      const pending = allCheques.filter(c => !evaluateChequeStatus(c).isDone);
-      const todayList = pending.filter(c => c.chequeDate === today);
-      const tomorrowList = pending.filter(c => c.chequeDate === tomorrow);
-      const next7List = pending.filter(c => c.chequeDate >= today && c.chequeDate <= day7);
+      // যেগুলো Done হয়নি (Pending বা Bounced)
+      const activeCheques = allCheques.filter(c => !evaluateChequeStatus(c).isDone);
+
+      const todayList = activeCheques.filter(c => c.chequeDate === today);
+      const tomorrowList = activeCheques.filter(c => c.chequeDate === tomorrow);
+      const next7List = activeCheques.filter(c => c.chequeDate >= today && c.chequeDate <= day7);
 
       const sum = arr => arr.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      document.getElementById('kpiTodayCountBadge').innerText = `${todayList.length} টি`;
       document.getElementById('kpiTodayAmount').innerText = formatQAR(sum(todayList));
+
+      document.getElementById('kpiTomorrowCountBadge').innerText = `${tomorrowList.length} টি`;
       document.getElementById('kpiTomorrowAmount').innerText = formatQAR(sum(tomorrowList));
+
+      document.getElementById('kpi7DaysCountBadge').innerText = `${next7List.length} টি`;
       document.getElementById('kpi7DaysAmount').innerText = formatQAR(sum(next7List));
       document.getElementById('kpi7DaysCount').innerText = `${next7List.length} Cheques (${today} to ${day7})`;
 
-      renderBankSummaryBox('kpiTodayBanks', todayList, 'আজ কোনো চেক নেই');
+      renderBankSummaryBox('kpiTodayBanks', todayList, 'আজ কোনো Pending চেক নেই');
       renderBankSummaryBox('kpiTomorrowBanks', tomorrowList, 'আগামীকাল কোনো চেক নেই');
       renderBankSummaryBox('kpi7DaysBanks', next7List, 'আগামী ৭ দিনে কোনো চেক নেই');
 
@@ -473,15 +566,16 @@
 
       const tbody = document.getElementById('dashboardUpcomingBody');
       if (next7List.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">আগামী ৭ দিনের মধ্যে কোনো চেক নেই।</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">আজ এবং আগামী ৭ দিনের মধ্যে কোনো চেক নেই।</td></tr>`;
         return;
       }
 
       tbody.innerHTML = next7List.map(c => {
         const ev = evaluateChequeStatus(c);
         let rowClass = 'hover:bg-slate-50';
-        if (ev.alertType === 'yellow') rowClass = 'alert-yellow';
+        if (c.chequeDate === today) rowClass = 'bg-rose-50/70';
         else if (ev.alertType === 'orange') rowClass = 'alert-orange';
+        else if (ev.alertType === 'yellow') rowClass = 'alert-yellow';
 
         return `
           <tr class="${rowClass}">
@@ -512,9 +606,9 @@
         map[b].count += 1;
       });
       box.innerHTML = Object.entries(map).map(([bank, info]) => `
-        <div class="flex justify-between items-center bg-slate-50 px-2.5 py-1.5 rounded-lg border">
-          <span class="font-bold">${bank} (${info.count}টি)</span>
-          <span class="font-extrabold">${formatQAR(info.total)}</span>
+        <div class="flex justify-between items-center bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+          <span class="font-bold text-slate-700">${bank} <span class="text-blue-700">(${info.count}টি চেক)</span></span>
+          <span class="font-extrabold text-slate-900">${formatQAR(info.total)}</span>
         </div>
       `).join('');
     }
@@ -527,13 +621,25 @@
       }
 
       tabsBar.innerHTML = villas.map(v => `
-        <button onclick="selectVillaTab('${v.tabName}')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition whitespace-nowrap ${v.tabName === activeVillaTab ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-          <i class="fa-solid fa-file-excel mr-1.5 text-emerald-600"></i>${v.tabName}
+        <button onclick="selectVillaTab('${v.tabName}')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition whitespace-nowrap flex items-center gap-1.5 ${v.tabName === activeVillaTab ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+          <i class="fa-solid fa-file-excel text-emerald-500"></i>
+          <span>${v.tabName}</span>
+          ${v.pdfUrl ? '<i class="fa-solid fa-file-pdf text-rose-400" title="Merged PDF Attached"></i>' : ''}
         </button>
       `).join('');
 
       document.getElementById('sheetBannerVillaName').innerText = activeVillaTab;
       document.getElementById('currentTabBtnLabel').innerText = activeVillaTab;
+
+      // বর্তমান ভিলার Merged PDF বাটন আপডেট করা
+      const currentVillaObj = villas.find(v => v.tabName === activeVillaTab);
+      const viewPdfBtn = document.getElementById('btnViewVillaPdf');
+      if (currentVillaObj && currentVillaObj.pdfUrl) {
+        viewPdfBtn.href = currentVillaObj.pdfUrl;
+        viewPdfBtn.classList.remove('hidden');
+      } else {
+        viewPdfBtn.classList.add('hidden');
+      }
 
       const rows = allCheques.filter(c => c.sheetTab === activeVillaTab);
       const totalAmount = rows.reduce((s, x) => s + Number(x.amount || 0), 0);
@@ -545,14 +651,33 @@
       document.getElementById('sheetSummaryStatus').innerText = `Done: ${doneCount} | Pending: ${pendingCount}`;
 
       const tbody = document.getElementById('villaSheetTableBody');
+      const paginationBar = document.getElementById('villaPaginationBar');
       const banksList = ['CBQ', 'QNB', 'QIB', 'Doha Bank', 'Masraf Al Rayan', 'Dukhan Bank'];
 
       if (rows.length === 0) {
+        paginationBar.classList.add('hidden');
         tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400 text-xs">এই ভিলা শিটে কোনো চেক নেই।</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = rows.map((c, idx) => {
+      // Pagination logic (একসাথে সব লোড না করে ৫০টি করে দেখাবে যাতে ব্রাউজার হ্যাং না করে)
+      const totalPages = Math.ceil(rows.length / ROWS_PER_PAGE);
+      if (currentVillaPage > totalPages) currentVillaPage = totalPages;
+      if (currentVillaPage < 1) currentVillaPage = 1;
+
+      const startIdx = (currentVillaPage - 1) * ROWS_PER_PAGE;
+      const pageRows = rows.slice(startIdx, startIdx + ROWS_PER_PAGE);
+
+      if (rows.length > ROWS_PER_PAGE) {
+        paginationBar.classList.remove('hidden');
+        document.getElementById('pageInfoText').innerText = `Showing ${startIdx + 1}-${Math.min(startIdx + ROWS_PER_PAGE, rows.length)} of ${rows.length} (Page ${currentVillaPage}/${totalPages})`;
+        document.getElementById('btnPrevPage').disabled = currentVillaPage === 1;
+        document.getElementById('btnNextPage').disabled = currentVillaPage === totalPages;
+      } else {
+        paginationBar.classList.add('hidden');
+      }
+
+      tbody.innerHTML = pageRows.map((c, idx) => {
         const ev = evaluateChequeStatus(c);
         let rowClass = 'hover:bg-slate-50';
         if (ev.alertType === 'yellow') rowClass = 'alert-yellow';
@@ -560,7 +685,7 @@
 
         return `
           <tr class="${rowClass}" id="row-${c.rowIndex}">
-            <td class="py-2 px-2 text-center font-bold border-r text-slate-500">${idx + 1}</td>
+            <td class="py-2 px-2 text-center font-bold border-r text-slate-500">${startIdx + idx + 1}</td>
             <td class="py-2 px-2 border-r"><input type="text" id="edit-villa-${c.rowIndex}" value="${c.villaBuilding}" class="border rounded px-2 py-1 w-28 text-xs bg-white"></td>
             <td class="py-2 px-2 border-r"><input type="text" id="edit-payee-${c.rowIndex}" value="${c.payee}" class="border rounded px-2 py-1 w-28 text-xs font-medium bg-white"></td>
             <td class="py-2 px-2 text-center border-r">
@@ -573,7 +698,7 @@
             <td class="py-2 px-2 text-right border-r"><input type="number" id="edit-amt-${c.rowIndex}" value="${c.amount}" class="border rounded px-1 py-1 w-24 text-xs font-bold text-right bg-white"></td>
             <td class="py-2 px-2 text-center border-r">
               <select id="edit-status-${c.rowIndex}" class="text-xs font-bold border rounded px-2 py-1 bg-white">
-                <option value="Pending" ${c.statusText === 'Pending' ? 'selected' : ''}>Pending (${ev.label})</option>
+                <option value="Pending" ${!ev.isDone && c.statusText !== 'Bounced' ? 'selected' : ''}>Pending (${ev.label})</option>
                 <option value="Bounced" ${c.statusText === 'Bounced' ? 'selected' : ''}>Bounced</option>
                 <option value="Done" ${ev.isDone ? 'selected' : ''}>Done</option>
               </select>
@@ -588,9 +713,90 @@
       }).join('');
     }
 
+    function changeVillaPage(delta) {
+      currentVillaPage += delta;
+      renderVillaSheetView();
+    }
+
     function selectVillaTab(tab) {
       activeVillaTab = tab;
+      currentVillaPage = 1;
       renderVillaSheetView();
+    }
+
+    // ==================== MERGED PDF UPLOAD FOR VILLA ====================
+    async function handleVillaPdfUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.type !== 'application/pdf') {
+        alert("অনুগ্রহ করে শুধুমাত্র PDF ফাইল সিলেক্ট করুন।");
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        alert("ফাইলের সাইজ ১৫ মেগাবাইটের নিচে হতে হবে।");
+        return;
+      }
+
+      const btn = document.getElementById('btnUploadVillaPdf');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Uploading...`;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const base64Data = e.target.result.split(',')[1];
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'upload_villa_pdf',
+              tabName: activeVillaTab,
+              base64Data: base64Data
+            })
+          });
+          const result = await res.json();
+          if (result.status === 'success') {
+            alert(`${activeVillaTab}-এর Merged PDF সফলভাবে আপলোড হয়েছে!`);
+            await loadSheetData();
+          } else {
+            alert("আপলোড ব্যর্থ হয়েছে: " + (result.message || ''));
+          }
+        } catch (err) {
+          alert("পিডিএফ আপলোড করতে সমস্যা হয়েছে।");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+          event.target.value = '';
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== MANUAL WHATSAPP TRIGGER ====================
+    async function triggerWhatsAppNow() {
+      if (!confirm("এখনই WhatsApp-এ আজকের এবং আগামীকালের চেক রিপোর্ট পাঠাতে চান?")) return;
+      const btn = document.getElementById('btnWaTest');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Sending...`;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'send_whatsapp_now' })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          alert("WhatsApp রিপোর্ট সফলভাবে পাঠানো হয়েছে!");
+        } else {
+          alert("সমস্যা হয়েছে: " + data.message);
+        }
+      } catch (e) {
+        alert("WhatsApp পাঠাতে সমস্যা হয়েছে।");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+      }
     }
 
     async function saveEditedRow(tabName, rowIndex) {
@@ -608,6 +814,7 @@
         return;
       }
 
+      document.getElementById('syncBarText').innerText = 'পরিবর্তন সেভ হচ্ছে...';
       document.getElementById('syncBar').classList.remove('hidden');
       try {
         await fetch(SCRIPT_URL, {
@@ -627,7 +834,6 @@
           })
         });
         await loadSheetData();
-        alert("সফলভাবে সেভ হয়েছে!");
       } catch (e) {
         alert("সেভ করতে সমস্যা হয়েছে।");
       } finally {
@@ -653,7 +859,7 @@
         tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">কোনো মিল পাওয়া যায়নি।</td></tr>`;
         return;
       }
-      tbody.innerHTML = filtered.map(c => {
+      tbody.innerHTML = filtered.slice(0, 150).map(c => {
         const ev = evaluateChequeStatus(c);
         return `
           <tr class="hover:bg-slate-50">
@@ -684,8 +890,7 @@
       if (tab) sel.value = tab;
       
       formRows = [
-        { payee: 'DOHA BANK', bank: 'CBQ', chequeDate: '', chequeNo: '', amount: '', note: '' },
-        { payee: 'DOHA BANK', bank: 'QNB', chequeDate: '', chequeNo: '', amount: '', note: '' }
+        { payee: 'DOHA BANK', bank: 'CBQ', chequeDate: '', chequeNo: '', amount: '', note: '' }
       ];
       renderFormRows();
       document.getElementById('modalAddCheques').classList.remove('hidden');
@@ -719,10 +924,10 @@
       const startDate = document.getElementById('autoStartDate').value;
       const amount = Number(document.getElementById('autoAmount').value);
       const payee = document.getElementById('autoPayee').value.trim() || 'DOHA BANK';
-      const count = Number(document.getElementById('autoCount').value);
+      const count = parseInt(document.getElementById('autoCount').value, 10);
 
-      if (!startNo || !startDate || !amount) {
-        alert("Start No, Start Date এবং Amount দিন।");
+      if (!startNo || !startDate || !amount || !count || count < 1) {
+        alert("Start No, Start Date, Amount এবং কয়টি চেক (Count) সঠিকভাবে লিখুন।");
         return;
       }
 
@@ -853,7 +1058,7 @@
 
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-    window.onload = loadSheetData;
+    window.onload = () => loadSheetData(false);
   </script>
 </body>
 </html>
