@@ -3,45 +3,135 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cheque Management Tracker (QAR) — Multi-Villa Pro</title>
+  <title>Cheque Management Tracker (QAR) — Pro</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
-    .tab-btn-active { background-color: #1e293b; color: #ffffff; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2); }
-    .alert-yellow { background-color: #fef08a !important; }
-    .alert-orange { background-color: #fed7aa !important; }
-    .loader { border: 3px solid #cbd5e1; border-top: 3px solid #2563eb; border-radius: 50%; width: 18px; height: 18px; animation: spin 0.7s linear infinite; }
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .tab-btn-active { background-color: #0f172a; color: #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18); }
+    .alert-yellow { background-color: #fef9c3 !important; }
+    .alert-orange { background-color: #ffedd5 !important; }
+    .loader { border: 2.5px solid rgba(255,255,255,0.3); border-top: 2.5px solid #ffffff; border-radius: 50%; width: 15px; height: 15px; animation: spin 0.6s linear infinite; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    /* FIT-TO-COLUMN A4 PRINT STYLING */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      html, body {
+        width: 100% !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      header, .no-print, #toastBox, #villaPaginationBar {
+        display: none !important;
+      }
+      main, section, .bg-white, .overflow-x-auto {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+      }
+      .print-only-header {
+        display: block !important;
+        margin-bottom: 10px !important;
+        border-bottom: 1.5px solid #0f172a !important;
+        padding-bottom: 6px !important;
+      }
+      table.print-table {
+        width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+        font-size: 8.5px !important;
+      }
+      .print-table th,
+      .print-table td {
+        border: 1px solid #94a3b8 !important;
+        padding: 4px 4px !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        white-space: normal !important;
+        text-align: left;
+      }
+      .print-table th {
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        font-size: 8px !important;
+      }
+      .print-table th:nth-child(1), .print-table td:nth-child(1) { width: 4%; text-align: center !important; }
+      .print-table th:nth-child(2), .print-table td:nth-child(2) { width: 17%; }
+      .print-table th:nth-child(3), .print-table td:nth-child(3) { width: 15%; }
+      .print-table th:nth-child(4), .print-table td:nth-child(4) { width: 8%; text-align: center !important; }
+      .print-table th:nth-child(5), .print-table td:nth-child(5) { width: 12%; text-align: center !important; }
+      .print-table th:nth-child(6), .print-table td:nth-child(6) { width: 10%; text-align: center !important; }
+      .print-table th:nth-child(7), .print-table td:nth-child(7) { width: 11%; text-align: right !important; }
+      .print-table th:nth-child(8), .print-table td:nth-child(8) { width: 11%; text-align: center !important; }
+      .print-table th:nth-child(9), .print-table td:nth-child(9) { width: 12%; }
+      .print-table th:nth-child(10), .print-table td:nth-child(10), .print-hide-col {
+        display: none !important;
+        width: 0 !important;
+      }
+
+      .print-table input,
+      .print-table select {
+        width: 100% !important;
+        max-width: 100% !important;
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 8.5px !important;
+        color: #0f172a !important;
+        font-weight: 600 !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- TOAST NOTIFICATION (INSTANT FEEDBACK) -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
   <!-- TOP HEADER -->
-  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="bg-blue-600 w-10 h-10 rounded-xl flex items-center justify-center shadow">
+        <div class="bg-gradient-to-br from-blue-500 to-indigo-600 w-10 h-10 rounded-xl flex items-center justify-center shadow-inner">
           <i class="fa-solid fa-money-check-dollar text-lg"></i>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Cheque Management Tracker (QAR)</h1>
-          <p class="text-xs text-slate-400">Multi-Villa Pro • Fast Cache, Merged PDF & Auto WhatsApp</p>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Cheque Management Tracker</h1>
+            <span class="text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full">QAR PRO</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Instant Sync • Duplicate Guard • Merged PDF & Auto WhatsApp</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button onclick="triggerWhatsAppNow()" id="btnWaTest" class="bg-green-600 hover:bg-green-500 text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
+        <button onclick="triggerWhatsAppNow()" id="btnWaTest" class="bg-emerald-600 hover:bg-emerald-500 text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs flex items-center gap-1.5 transition cursor-pointer">
           <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Report
         </button>
-        <button onclick="loadSheetData(true)" class="bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-700 flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-rotate"></i> Sync Sheet
+        <button onclick="loadSheetData(true)" class="bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-700 flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-rotate"></i> Sync
         </button>
-        <button onclick="openNewVillaModal()" class="bg-emerald-600 hover:bg-emerald-500 text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-folder-plus"></i> + New Villa Tab
+        <button onclick="openNewVillaModal()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-700 flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-folder-plus"></i> + New Villa
         </button>
-        <button onclick="openAddChequesModal()" class="bg-blue-600 hover:bg-blue-500 text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
+        <button onclick="openAddChequesModal()" class="bg-blue-600 hover:bg-blue-500 text-xs font-bold px-4 py-2 rounded-xl shadow-xs flex items-center gap-1.5 transition cursor-pointer">
           <i class="fa-solid fa-plus"></i> + Add Cheques
         </button>
       </div>
@@ -50,27 +140,26 @@
     <!-- NAVIGATION TABS -->
     <div class="bg-white border-b border-slate-200 text-slate-600">
       <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto">
-        <div class="flex items-center gap-2">
-          <button onclick="switchMainView('dashboard')" id="btn-view-dashboard" class="tab-btn-active px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition">
+        <div class="flex items-center gap-1.5">
+          <button onclick="switchMainView('dashboard')" id="btn-view-dashboard" class="tab-btn-active px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition cursor-pointer">
             <i class="fa-solid fa-chart-pie"></i> DASHBOARD
           </button>
-          <button onclick="switchMainView('villas')" id="btn-view-villas" class="px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap transition">
-            <i class="fa-solid fa-table-list"></i> VILLA SHEETS (<span id="totalVillasBadge">0</span>)
+          <button onclick="switchMainView('villas')" id="btn-view-villas" class="px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap transition cursor-pointer">
+            <i class="fa-solid fa-building"></i> VILLA SHEETS (<span id="totalVillasBadge">0</span>)
           </button>
-          <button onclick="switchMainView('search')" id="btn-view-search" class="px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap transition">
+          <button onclick="switchMainView('search')" id="btn-view-search" class="px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 flex items-center gap-2 whitespace-nowrap transition cursor-pointer">
             <i class="fa-solid fa-magnifying-glass"></i> SEARCH CHEQUE / DATE
           </button>
         </div>
-        <span id="lastSyncLabel" class="text-[11px] text-slate-400 font-medium whitespace-nowrap"></span>
+        <div class="flex items-center gap-2 text-[11px] font-semibold">
+          <span id="bgSyncBadge" class="hidden text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span> Saving to Cloud...
+          </span>
+          <span id="lastSyncLabel" class="text-slate-400 whitespace-nowrap"></span>
+        </div>
       </div>
     </div>
   </header>
-
-  <!-- SYNC LOADING BAR -->
-  <div id="syncBar" class="hidden bg-blue-600 text-white text-xs font-medium py-1.5 px-4 flex items-center justify-center gap-2">
-    <div class="loader border-white/30 border-t-white"></div>
-    <span id="syncBarText">Google Sheet সিঙ্ক হচ্ছে...</span>
-  </div>
 
   <!-- MAIN WORKSPACE -->
   <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-1">
@@ -80,67 +169,67 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         
         <!-- TODAY CARD -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border-l-4 border-rose-600">
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 border-l-4 border-l-rose-600">
           <div class="flex justify-between items-start">
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg">Today's Cheques</span>
                 <span id="kpiTodayCountBadge" class="text-[11px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-full">0 টি</span>
               </div>
-              <h2 id="kpiTodayAmount" class="text-2xl font-extrabold text-slate-900 mt-2">QAR 0.00</h2>
-              <p id="kpiTodayDate" class="text-xs text-slate-500 mt-0.5"></p>
+              <h2 id="kpiTodayAmount" class="text-2xl font-extrabold text-slate-900 mt-2.5 tabular-nums">QAR 0.00</h2>
+              <p id="kpiTodayDate" class="text-xs text-slate-500 mt-0.5 font-medium"></p>
             </div>
-            <div class="bg-rose-100 text-rose-600 p-2.5 rounded-xl"><i class="fa-solid fa-bell"></i></div>
+            <div class="bg-rose-50 text-rose-600 p-2.5 rounded-xl"><i class="fa-solid fa-bell"></i></div>
           </div>
           <div id="kpiTodayBanks" class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs"></div>
         </div>
 
         <!-- TOMORROW CARD -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border-l-4 border-amber-500">
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 border-l-4 border-l-amber-500">
           <div class="flex justify-between items-start">
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg">Tomorrow (Keep Ready)</span>
                 <span id="kpiTomorrowCountBadge" class="text-[11px] font-extrabold text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full">0 টি</span>
               </div>
-              <h2 id="kpiTomorrowAmount" class="text-2xl font-extrabold text-slate-900 mt-2">QAR 0.00</h2>
-              <p id="kpiTomorrowDate" class="text-xs text-slate-500 mt-0.5"></p>
+              <h2 id="kpiTomorrowAmount" class="text-2xl font-extrabold text-slate-900 mt-2.5 tabular-nums">QAR 0.00</h2>
+              <p id="kpiTomorrowDate" class="text-xs text-slate-500 mt-0.5 font-medium"></p>
             </div>
-            <div class="bg-amber-100 text-amber-600 p-2.5 rounded-xl"><i class="fa-solid fa-vault"></i></div>
+            <div class="bg-amber-50 text-amber-600 p-2.5 rounded-xl"><i class="fa-solid fa-vault"></i></div>
           </div>
           <div id="kpiTomorrowBanks" class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs"></div>
         </div>
 
         <!-- NEXT 7 DAYS CARD -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border-l-4 border-blue-600">
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 border-l-4 border-l-blue-600">
           <div class="flex justify-between items-start">
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">Next 7 Days Total</span>
                 <span id="kpi7DaysCountBadge" class="text-[11px] font-extrabold text-blue-900 bg-blue-100 px-2 py-0.5 rounded-full">0 টি</span>
               </div>
-              <h2 id="kpi7DaysAmount" class="text-2xl font-extrabold text-slate-900 mt-2">QAR 0.00</h2>
-              <p id="kpi7DaysCount" class="text-xs text-slate-500 mt-0.5"></p>
+              <h2 id="kpi7DaysAmount" class="text-2xl font-extrabold text-slate-900 mt-2.5 tabular-nums">QAR 0.00</h2>
+              <p id="kpi7DaysCount" class="text-xs text-slate-500 mt-0.5 font-medium"></p>
             </div>
-            <div class="bg-blue-100 text-blue-600 p-2.5 rounded-xl"><i class="fa-solid fa-calendar-week"></i></div>
+            <div class="bg-blue-50 text-blue-600 p-2.5 rounded-xl"><i class="fa-solid fa-calendar-week"></i></div>
           </div>
           <div id="kpi7DaysBanks" class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs"></div>
         </div>
 
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
           <div>
             <h3 class="font-extrabold text-slate-900 text-base">আগামী ৭ দিনের চেক তালিকা (Today + Next 7 Days)</h3>
-            <p class="text-xs text-slate-500">ব্যাংকে পর্যাপ্ত ব্যালেন্স রাখুন</p>
+            <p class="text-xs text-slate-500">ব্যাংকে পর্যাপ্ত ব্যালেন্স রাখুন • স্ট্যাটাস পরিবর্তন করতে সরাসরি ভিলা ট্যাবে যান</p>
           </div>
           <span id="upcomingCountPill" class="bg-slate-900 text-white text-xs font-bold px-3 py-1 rounded-full">0 Cheques</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="bg-slate-800 text-white text-[11px] uppercase">
+              <tr class="bg-slate-800 text-white text-[11px] uppercase tracking-wider">
                 <th class="py-3 px-4">Villa Tab</th>
                 <th class="py-3 px-4">Villa / Building No.</th>
                 <th class="py-3 px-4">Landlord / Payee</th>
@@ -157,67 +246,88 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: INDIVIDUAL VILLA SHEETS (DIRECT EDIT) ==================== -->
-    <section id="view-villas" class="hidden space-y-5">
-      <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div id="villaTabsBar" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0"></div>
+    <!-- ==================== VIEW 2: INDIVIDUAL VILLA SHEETS ==================== -->
+    <section id="view-villas" class="hidden space-y-4">
+      
+      <!-- VILLA TABS & ACTION BAR -->
+      <div class="no-print bg-white p-3 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div id="villaTabsBar" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <!-- MERGED PDF UPLOAD & VIEW CONTROLS -->
           <input type="file" id="villaPdfInput" accept="application/pdf" class="hidden" onchange="handleVillaPdfUpload(event)">
-          <button onclick="document.getElementById('villaPdfInput').click()" id="btnUploadVillaPdf" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition">
+          <button onclick="document.getElementById('villaPdfInput').click()" id="btnUploadVillaPdf" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
             <i class="fa-solid fa-file-pdf"></i> Upload Merged PDF
           </button>
           <a id="btnViewVillaPdf" href="#" target="_blank" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition">
-            <i class="fa-solid fa-eye"></i> View Merged PDF
+            <i class="fa-solid fa-eye"></i> View PDF
           </a>
-          <button onclick="openAddChequesForCurrentTab()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
-            <i class="fa-solid fa-plus"></i> Add Cheques to <span id="currentTabBtnLabel">Villa</span>
+          <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-print"></i> Print A4
+          </button>
+          <button onclick="openAddChequesForCurrentTab()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer">
+            <i class="fa-solid fa-plus"></i> Add to <span id="currentTabBtnLabel">Villa</span>
           </button>
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
-        
-        <div class="grid grid-cols-1 md:grid-cols-9 border-b border-slate-300">
-          <div class="md:col-span-7 bg-[#CFE2F3] px-5 py-3.5 flex items-center justify-center">
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Cheque Management Tracker (QAR)</h2>
+      <!-- PRINT ONLY HEADER -->
+      <div class="print-only-header hidden">
+        <div class="flex justify-between items-end">
+          <div>
+            <h1 class="text-base font-extrabold text-slate-900">CHEQUE MANAGEMENT STATEMENT (QAR)</h1>
+            <p class="text-[10px] text-slate-700">Villa / Property: <b id="printVillaTitle"></b></p>
           </div>
-          <div class="md:col-span-2 bg-[#FFF2CC] px-5 py-3.5 flex items-center justify-center border-t md:border-t-0 md:border-l border-slate-300">
-            <span id="sheetBannerVillaName" class="text-lg sm:text-xl font-extrabold text-slate-900">VILLA-68</span>
+          <p class="text-[10px] text-slate-700" id="printDateStamp"></p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+        
+        <div class="no-print grid grid-cols-1 md:grid-cols-9 border-b border-slate-200">
+          <div class="md:col-span-7 bg-slate-100 px-5 py-3 flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Cheque Register — <span id="sheetHeaderVillaTitle" class="text-blue-700"></span></h2>
+            <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs">
+              <button onclick="setVillaStatusFilter('ALL')" id="flt-ALL" class="px-2.5 py-1 rounded-lg font-bold bg-slate-900 text-white cursor-pointer">All</button>
+              <button onclick="setVillaStatusFilter('PENDING')" id="flt-PENDING" class="px-2.5 py-1 rounded-lg font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Pending</button>
+              <button onclick="setVillaStatusFilter('BOUNCED')" id="flt-BOUNCED" class="px-2.5 py-1 rounded-lg font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Bounced</button>
+              <button onclick="setVillaStatusFilter('DONE')" id="flt-DONE" class="px-2.5 py-1 rounded-lg font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Done</button>
+            </div>
+          </div>
+          <div class="md:col-span-2 bg-amber-50 px-5 py-3 flex items-center justify-center border-t md:border-t-0 md:border-l border-slate-200">
+            <span id="sheetBannerVillaName" class="text-base sm:text-lg font-extrabold text-amber-950">VILLA</span>
           </div>
         </div>
 
-        <div class="bg-slate-50 px-5 py-3 border-b border-slate-300 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm font-bold text-slate-800">
-          <div class="text-slate-600 text-xs">💡 ঘরের ওপর ক্লিক করে এডিট করে ডানপাশের <b>Save</b> বাটনে ক্লিক করুন।</div>
-          <div class="flex flex-wrap items-center gap-4">
-            <span id="sheetSummaryCount" class="bg-slate-200 px-3 py-1 rounded-lg">Total Cheques: 0</span>
-            <span id="sheetSummaryTotal" class="text-slate-900">QAR 0.00</span>
-            <span id="sheetSummaryStatus" class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-lg">Done: 0 | Pending: 0</span>
+        <div class="bg-slate-50/70 px-5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-700">
+          <div class="no-print text-slate-500 font-medium">⚡ ইনস্ট্যান্ট মোড: এডিট করে <b>Save</b> চাপলেই সাথে সাথে আপডেট হবে।</div>
+          <div class="flex flex-wrap items-center gap-2.5 tabular-nums">
+            <span id="sheetSummaryCount" class="bg-white border border-slate-200 px-2.5 py-1 rounded-lg">Cheques: 0</span>
+            <span id="sheetSummaryTotal" class="bg-blue-50 text-blue-900 border border-blue-200 px-2.5 py-1 rounded-lg font-extrabold">QAR 0.00</span>
+            <span id="sheetSummaryStatus" class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg">Done: 0 | Pending: 0</span>
           </div>
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <table class="print-table w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="bg-[#333F4F] text-white text-[11px] uppercase tracking-wider">
-                <th class="py-3 px-2 text-center border-r border-slate-600">SN</th>
-                <th class="py-3 px-2 border-r border-slate-600">Villa / Building No.</th>
-                <th class="py-3 px-2 border-r border-slate-600">Landlord / Payee</th>
-                <th class="py-3 px-2 text-center border-r border-slate-600">Bank</th>
-                <th class="py-3 px-2 text-center border-r border-slate-600">Cheque Date</th>
-                <th class="py-3 px-2 text-center border-r border-slate-600">Cheque No.</th>
-                <th class="py-3 px-2 text-right border-r border-slate-600">Amount (QAR)</th>
-                <th class="py-3 px-2 text-center border-r border-slate-600">STATUS</th>
-                <th class="py-3 px-2 border-r border-slate-600">NOTE</th>
-                <th class="py-3 px-2 text-center">Actions</th>
+              <tr class="bg-slate-800 text-white text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-2 text-center border-r border-slate-700">SN</th>
+                <th class="py-2.5 px-2 border-r border-slate-700">Villa / Building</th>
+                <th class="py-2.5 px-2 border-r border-slate-700">Landlord / Payee</th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700">Bank</th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700">Cheque Date</th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700">Cheque No.</th>
+                <th class="py-2.5 px-2 text-right border-r border-slate-700">Amount (QAR)</th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700">STATUS</th>
+                <th class="py-2.5 px-2 border-r border-slate-700">NOTE</th>
+                <th class="print-hide-col py-2.5 px-2 text-center">Actions</th>
               </tr>
             </thead>
             <tbody id="villaSheetTableBody" class="divide-y divide-slate-200"></tbody>
           </table>
         </div>
 
-        <!-- PAGINATION BAR FOR FAST PERFORMANCE -->
-        <div id="villaPaginationBar" class="hidden bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between text-xs">
+        <!-- PAGINATION BAR -->
+        <div id="villaPaginationBar" class="no-print hidden bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between text-xs">
           <span id="pageInfoText" class="font-bold text-slate-600">Page 1</span>
           <div class="flex gap-2">
             <button onclick="changeVillaPage(-1)" id="btnPrevPage" class="px-3 py-1.5 bg-white border rounded-lg font-bold hover:bg-slate-100 disabled:opacity-40">← Prev</button>
@@ -229,11 +339,11 @@
 
     <!-- ==================== VIEW 3: SEARCH ==================== -->
     <section id="view-search" class="hidden space-y-5">
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div class="md:col-span-2">
             <label class="block text-xs font-bold text-slate-700 mb-1">চেক নম্বর, প্রাপক (Payee), বা ভিলা দিয়ে খুঁজুন</label>
-            <input type="text" id="searchText" oninput="renderSearchView()" placeholder="যেমন: 0000541 বা DOHA BANK..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm">
+            <input type="text" id="searchText" oninput="renderSearchView()" placeholder="যেমন: 0000541 বা DOHA BANK..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">তারিখ (Cheque Date)</label>
@@ -258,11 +368,11 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="bg-[#333F4F] text-white text-[11px] uppercase">
+              <tr class="bg-slate-800 text-white text-[11px] uppercase">
                 <th class="py-3 px-4">Cheque No.</th>
                 <th class="py-3 px-4">Cheque Date</th>
                 <th class="py-3 px-4">Villa Tab</th>
@@ -284,16 +394,16 @@
   <!-- MODAL: NEW VILLA -->
   <div id="modalNewVilla" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-      <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
-        <h3 class="font-bold text-sm"><i class="fa-solid fa-folder-plus mr-2"></i>নতুন ভিলা ট্যাব তৈরি করুন</h3>
-        <button onclick="closeModal('modalNewVilla')" class="text-emerald-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      <div class="bg-slate-900 text-white px-5 py-4 flex justify-between items-center">
+        <h3 class="font-bold text-sm"><i class="fa-solid fa-folder-plus text-emerald-400 mr-2"></i>নতুন ভিলা ট্যাব তৈরি করুন</h3>
+        <button onclick="closeModal('modalNewVilla')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-5 space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Sheet Tab Name (যেমন: VILLA-30) *</label>
           <input type="text" id="inputNewTabName" placeholder="VILLA-30" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm uppercase font-bold">
         </div>
-        <button onclick="submitCreateVillaTab()" id="btnCreateTab" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl shadow">
+        <button onclick="submitCreateVillaTab()" id="btnCreateTab" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl shadow cursor-pointer">
           Create Villa Sheet Tab
         </button>
       </div>
@@ -306,8 +416,8 @@
       
       <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
         <div>
-          <h3 class="font-extrabold text-base"><i class="fa-solid fa-money-check-dollar text-blue-400 mr-2"></i>চেক এন্ট্রি ফর্ম</h3>
-          <p class="text-xs text-slate-400">প্রতিটি চেকের সারিতে আলাদা Landlord/Payee, Bank, Date, Amount এবং Note দিন</p>
+          <h3 class="font-extrabold text-base"><i class="fa-solid fa-money-check-dollar text-blue-400 mr-2"></i>চেক এন্ট্রি ফর্ম (Duplicate Guard Active)</h3>
+          <p class="text-xs text-slate-400">একই ব্যাংকে ডুপ্লিকেট চেক নম্বর থাকলে সাথে সাথে সতর্কতা দেখাবে</p>
         </div>
         <button onclick="closeModal('modalAddCheques')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
       </div>
@@ -325,9 +435,8 @@
           </div>
         </div>
 
-        <!-- CUSTOM COUNT AUTO-FILL SECTION -->
-        <details open class="bg-blue-50 border border-blue-200 rounded-xl p-3.5">
-          <summary class="text-xs font-bold text-blue-800 cursor-pointer">
+        <details open class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5">
+          <summary class="text-xs font-bold text-blue-900 cursor-pointer">
             <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> যেকোনো সংখ্যক চেক এক ক্লিকে Auto-Fill করুন
           </summary>
           <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 mt-3 pt-3 border-t border-blue-200">
@@ -362,7 +471,7 @@
               <label class="block text-[11px] font-semibold mb-1 text-blue-900">কয়টি চেক (Count) *</label>
               <div class="flex gap-1">
                 <input type="number" id="autoCount" min="1" max="120" value="12" placeholder="যেমন: 12" class="w-full border-2 border-blue-400 rounded-lg px-2 py-1.5 text-xs bg-white font-extrabold text-center">
-                <button type="button" onclick="autoGenerateRows()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 rounded-lg shrink-0">Fill</button>
+                <button type="button" onclick="autoGenerateRows()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 rounded-lg shrink-0 cursor-pointer">Fill</button>
               </div>
             </div>
           </div>
@@ -371,7 +480,7 @@
         <div class="border border-slate-200 rounded-xl overflow-hidden">
           <div class="bg-slate-100 px-4 py-2 flex justify-between items-center border-b">
             <span class="text-xs font-bold text-slate-700">প্রতিটি সারির Payee, Bank, Date, Amount এবং Note আলাদাভাবে সেট করুন</span>
-            <button type="button" onclick="addNewFormRow()" class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ Add Row</button>
+            <button type="button" onclick="addNewFormRow()" class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">+ Add Row</button>
           </div>
           <div class="overflow-x-auto max-h-80">
             <table class="w-full text-left text-xs">
@@ -393,11 +502,16 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t">
-          <div id="builderFooterStats" class="text-xs font-bold text-slate-700">0 Cheques | QAR 0.00</div>
+          <div class="flex items-center gap-3">
+            <div id="builderFooterStats" class="text-xs font-bold text-slate-700">0 Cheques | QAR 0.00</div>
+            <div id="duplicateWarningBanner" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg">
+              <i class="fa-solid fa-triangle-exclamation mr-1"></i> সতর্কতা: ডুপ্লিকেট চেক নম্বর পাওয়া গেছে!
+            </div>
+          </div>
           <div class="flex gap-2">
-            <button type="button" onclick="closeModal('modalAddCheques')" class="px-4 py-2 rounded-xl border text-xs font-bold text-slate-600">Cancel</button>
-            <button type="button" onclick="submitChequesToSheet()" id="btnSaveCheques" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-6 py-2.5 rounded-xl shadow">
-              Save to Google Sheet
+            <button type="button" onclick="closeModal('modalAddCheques')" class="px-4 py-2 rounded-xl border text-xs font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="button" onclick="submitChequesToSheet()" id="btnSaveCheques" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-6 py-2.5 rounded-xl shadow cursor-pointer">
+              Save Instantly
             </button>
           </div>
         </div>
@@ -407,31 +521,49 @@
   </div>
 
   <script>
-    // =========================================================================
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbziTwg2VYcftUuDx4o2qsH3saLBfFxhZBdk_xGhDf1nZ1SdUZUaZpUtn2-B2veaaJpF/exec";
-    // =========================================================================
-
-    const CACHE_KEY = 'cheque_tracker_cache_v2';
+    const CACHE_KEY = 'cheque_tracker_cache_v3';
     const ROWS_PER_PAGE = 50;
 
     let villas = [];
     let allCheques = [];
     let activeVillaTab = '';
+    let villaStatusFilter = 'ALL';
     let currentVillaPage = 1;
     let formRows = [];
+    let pendingBgTasks = 0;
 
-    // স্থানীয় টাইমজোন অনুযায়ী নিখুঁত YYYY-MM-DD তারিখ বের করা
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : (type === 'warn' ? 'bg-amber-600' : 'bg-slate-900');
+      el.className = `${bg} text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-all duration-300`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check text-emerald-400'}"></i><span>${msg}</span>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2500);
+    }
+
+    function setBgSync(active) {
+      pendingBgTasks += active ? 1 : -1;
+      if (pendingBgTasks < 0) pendingBgTasks = 0;
+      const badge = document.getElementById('bgSyncBadge');
+      if (pendingBgTasks > 0) badge.classList.remove('hidden');
+      else badge.classList.add('hidden');
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ villas, cheques: allCheques }));
+      } catch (e) {}
+    }
+
     function getDateOffsetStr(days = 0) {
       const d = new Date();
       d.setHours(12, 0, 0, 0);
       d.setDate(d.getDate() + days);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    // যেকোনো ফরম্যাটের তারিখকে YYYY-MM-DD তে রূপান্তর করা
     function cleanDateStr(raw) {
       if (!raw) return '';
       const s = String(raw).trim();
@@ -451,14 +583,14 @@
       const stLower = st.toLowerCase();
 
       if (stLower === 'done' || stLower === 'cleared') {
-        return { label: 'Done', alertClass: '', isDone: true };
+        return { label: 'Done', alertClass: 'bg-emerald-100 text-emerald-800 font-bold', isDone: true, isBounced: false };
       }
       if (stLower === 'bounced' || stLower === 'bounce') {
-        return { label: 'Bounced', alertClass: 'bg-rose-100 text-rose-800 font-bold', isDone: false };
+        return { label: 'Bounced', alertClass: 'bg-rose-100 text-rose-800 font-bold', isDone: false, isBounced: true };
       }
 
       const cDate = cleanDateStr(c.chequeDate);
-      if (!cDate) return { label: 'Pending', alertClass: '', isDone: false };
+      if (!cDate) return { label: 'Pending', alertClass: 'bg-slate-100 text-slate-700', isDone: false, isBounced: false };
 
       const todayStr = getDateOffsetStr(0);
       const today = new Date(todayStr + 'T12:00:00');
@@ -466,10 +598,10 @@
       const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
 
       if (diffDays < 0) {
-        return { label: 'Overdue / Done', alertClass: 'bg-slate-200 text-slate-700', isDone: false };
+        return { label: 'Overdue', alertClass: 'bg-slate-200 text-slate-800 font-bold', isDone: false, isBounced: false };
       }
       if (diffDays === 0) {
-        return { label: 'Due Today', alertClass: 'bg-rose-600 text-white font-extrabold animate-pulse', isDone: false };
+        return { label: 'Due Today', alertClass: 'bg-rose-600 text-white font-extrabold animate-pulse', isDone: false, isBounced: false };
       }
       if (diffDays <= 3) {
         return { label: `${diffDays} Days Left`, alertClass: 'alert-orange font-bold text-amber-900', isDone: false, alertType: 'orange' };
@@ -478,7 +610,17 @@
         return { label: `${diffDays} Days Left`, alertClass: 'alert-yellow font-bold text-amber-900', isDone: false, alertType: 'yellow' };
       }
 
-      return { label: `${diffDays} Days Left`, alertClass: '', isDone: false };
+      return { label: `${diffDays} Days Left`, alertClass: 'bg-slate-100 text-slate-700', isDone: false, isBounced: false };
+    }
+
+    function refreshAllViews() {
+      document.getElementById('totalVillasBadge').innerText = villas.length;
+      if ((!activeVillaTab || !villas.some(v => v.tabName === activeVillaTab)) && villas.length > 0) {
+        activeVillaTab = villas[0].tabName;
+      }
+      renderDashboard();
+      renderVillaSheetView();
+      renderSearchView();
     }
 
     function applyDataToUI(data) {
@@ -487,32 +629,18 @@
         ...c,
         chequeDate: cleanDateStr(c.chequeDate)
       }));
-
-      document.getElementById('totalVillasBadge').innerText = villas.length;
-      if ((!activeVillaTab || !villas.some(v => v.tabName === activeVillaTab)) && villas.length > 0) {
-        activeVillaTab = villas[0].tabName;
-      }
-
-      renderDashboard();
-      renderVillaSheetView();
-      renderSearchView();
+      refreshAllViews();
     }
 
-    async function loadSheetData(forceToast = false) {
-      // ১. প্রথমে Instant Cache থেকে ডাটা লোড করে UI দেখানো (০.১ সেকেন্ডে ওপেন হবে)
+    async function loadSheetData(manualSync = false) {
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached && allCheques.length === 0) {
         try {
-          const parsed = JSON.parse(cached);
-          applyDataToUI(parsed);
+          applyDataToUI(JSON.parse(cached));
         } catch (e) {}
       }
 
-      // ২. ব্যাকগ্রাউন্ডে Google Sheet থেকে ফ্রেশ ডাটা আনা
-      const syncBar = document.getElementById('syncBar');
-      document.getElementById('syncBarText').innerText = 'Google Sheet থেকে সর্বশেষ ডাটা সিঙ্ক হচ্ছে...';
-      syncBar.classList.remove('hidden');
-
+      setBgSync(true);
       try {
         const res = await fetch(SCRIPT_URL + '?t=' + Date.now());
         const data = await res.json();
@@ -521,12 +649,12 @@
           applyDataToUI(data);
           const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           document.getElementById('lastSyncLabel').innerText = `Synced: ${nowTime}`;
+          if (manualSync) showToast("Google Sheet সিঙ্ক সম্পন্ন হয়েছে");
         }
       } catch (err) {
-        console.error(err);
-        if (forceToast) alert("ডাটা লোড করতে সমস্যা হয়েছে। ইন্টারনেট চেক করুন।");
+        if (manualSync) showToast("সিঙ্ক করতে সমস্যা হয়েছে", "error");
       } finally {
-        syncBar.classList.add('hidden');
+        setBgSync(false);
       }
     }
 
@@ -538,9 +666,7 @@
       document.getElementById('kpiTodayDate').innerText = `Date: ${today}`;
       document.getElementById('kpiTomorrowDate').innerText = `Date: ${tomorrow}`;
 
-      // যেগুলো Done হয়নি (Pending বা Bounced)
       const activeCheques = allCheques.filter(c => !evaluateChequeStatus(c).isDone);
-
       const todayList = activeCheques.filter(c => c.chequeDate === today);
       const tomorrowList = activeCheques.filter(c => c.chequeDate === tomorrow);
       const next7List = activeCheques.filter(c => c.chequeDate >= today && c.chequeDate <= day7);
@@ -579,13 +705,13 @@
 
         return `
           <tr class="${rowClass}">
-            <td class="py-3 px-4 font-bold text-blue-800">${c.sheetTab}</td>
+            <td class="py-3 px-4 font-bold text-blue-700">${c.sheetTab}</td>
             <td class="py-3 px-4">${c.villaBuilding}</td>
             <td class="py-3 px-4">${c.payee}</td>
-            <td class="py-3 px-4 text-center"><span class="bg-slate-200 px-2 py-0.5 rounded font-bold">${c.bank}</span></td>
-            <td class="py-3 px-4 text-center font-bold">${c.chequeDate}</td>
+            <td class="py-3 px-4 text-center"><span class="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded font-bold">${c.bank}</span></td>
+            <td class="py-3 px-4 text-center font-bold tabular-nums">${c.chequeDate}</td>
             <td class="py-3 px-4 text-center font-mono font-bold">${c.chequeNo}</td>
-            <td class="py-3 px-4 text-right font-extrabold">${formatQAR(c.amount)}</td>
+            <td class="py-3 px-4 text-right font-extrabold tabular-nums">${formatQAR(c.amount)}</td>
             <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-xs ${ev.alertClass}">${ev.label}</span></td>
           </tr>
         `;
@@ -606,11 +732,22 @@
         map[b].count += 1;
       });
       box.innerHTML = Object.entries(map).map(([bank, info]) => `
-        <div class="flex justify-between items-center bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
-          <span class="font-bold text-slate-700">${bank} <span class="text-blue-700">(${info.count}টি চেক)</span></span>
+        <div class="flex justify-between items-center bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 tabular-nums">
+          <span class="font-bold text-slate-700">${bank} <span class="text-blue-700">(${info.count}টি)</span></span>
           <span class="font-extrabold text-slate-900">${formatQAR(info.total)}</span>
         </div>
       `).join('');
+    }
+
+    function setVillaStatusFilter(flt) {
+      villaStatusFilter = flt;
+      currentVillaPage = 1;
+      ['ALL', 'PENDING', 'BOUNCED', 'DONE'].forEach(k => {
+        const btn = document.getElementById('flt-' + k);
+        if (k === flt) btn.className = 'px-2.5 py-1 rounded-lg font-bold bg-slate-900 text-white cursor-pointer';
+        else btn.className = 'px-2.5 py-1 rounded-lg font-bold text-slate-600 hover:bg-slate-100 cursor-pointer';
+      });
+      renderVillaSheetView();
     }
 
     function renderVillaSheetView() {
@@ -621,17 +758,19 @@
       }
 
       tabsBar.innerHTML = villas.map(v => `
-        <button onclick="selectVillaTab('${v.tabName}')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition whitespace-nowrap flex items-center gap-1.5 ${v.tabName === activeVillaTab ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-          <i class="fa-solid fa-file-excel text-emerald-500"></i>
+        <button onclick="selectVillaTab('${v.tabName}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${v.tabName === activeVillaTab ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+          <i class="fa-solid fa-building text-blue-400"></i>
           <span>${v.tabName}</span>
           ${v.pdfUrl ? '<i class="fa-solid fa-file-pdf text-rose-400" title="Merged PDF Attached"></i>' : ''}
         </button>
       `).join('');
 
       document.getElementById('sheetBannerVillaName').innerText = activeVillaTab;
+      document.getElementById('sheetHeaderVillaTitle').innerText = activeVillaTab;
       document.getElementById('currentTabBtnLabel').innerText = activeVillaTab;
+      document.getElementById('printVillaTitle').innerText = activeVillaTab;
+      document.getElementById('printDateStamp').innerText = `Printed on: ${getDateOffsetStr(0)}`;
 
-      // বর্তমান ভিলার Merged PDF বাটন আপডেট করা
       const currentVillaObj = villas.find(v => v.tabName === activeVillaTab);
       const viewPdfBtn = document.getElementById('btnViewVillaPdf');
       if (currentVillaObj && currentVillaObj.pdfUrl) {
@@ -641,36 +780,43 @@
         viewPdfBtn.classList.add('hidden');
       }
 
-      const rows = allCheques.filter(c => c.sheetTab === activeVillaTab);
-      const totalAmount = rows.reduce((s, x) => s + Number(x.amount || 0), 0);
-      const doneCount = rows.filter(x => evaluateChequeStatus(x).isDone).length;
-      const pendingCount = rows.length - doneCount;
+      const tabRows = allCheques.filter(c => c.sheetTab === activeVillaTab);
+      const totalAmount = tabRows.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const doneCount = tabRows.filter(x => evaluateChequeStatus(x).isDone).length;
+      const pendingCount = tabRows.length - doneCount;
 
-      document.getElementById('sheetSummaryCount').innerText = `Total Cheques: ${rows.length}`;
+      document.getElementById('sheetSummaryCount').innerText = `Cheques: ${tabRows.length}`;
       document.getElementById('sheetSummaryTotal').innerText = formatQAR(totalAmount);
       document.getElementById('sheetSummaryStatus').innerText = `Done: ${doneCount} | Pending: ${pendingCount}`;
+
+      const filteredRows = tabRows.filter(c => {
+        const ev = evaluateChequeStatus(c);
+        if (villaStatusFilter === 'DONE') return ev.isDone;
+        if (villaStatusFilter === 'BOUNCED') return ev.isBounced;
+        if (villaStatusFilter === 'PENDING') return !ev.isDone && !ev.isBounced;
+        return true;
+      });
 
       const tbody = document.getElementById('villaSheetTableBody');
       const paginationBar = document.getElementById('villaPaginationBar');
       const banksList = ['CBQ', 'QNB', 'QIB', 'Doha Bank', 'Masraf Al Rayan', 'Dukhan Bank'];
 
-      if (rows.length === 0) {
+      if (filteredRows.length === 0) {
         paginationBar.classList.add('hidden');
-        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400 text-xs">এই ভিলা শিটে কোনো চেক নেই।</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400 text-xs">এই ফিল্টারে কোনো চেক পাওয়া যায়নি।</td></tr>`;
         return;
       }
 
-      // Pagination logic (একসাথে সব লোড না করে ৫০টি করে দেখাবে যাতে ব্রাউজার হ্যাং না করে)
-      const totalPages = Math.ceil(rows.length / ROWS_PER_PAGE);
+      const totalPages = Math.ceil(filteredRows.length / ROWS_PER_PAGE);
       if (currentVillaPage > totalPages) currentVillaPage = totalPages;
       if (currentVillaPage < 1) currentVillaPage = 1;
 
       const startIdx = (currentVillaPage - 1) * ROWS_PER_PAGE;
-      const pageRows = rows.slice(startIdx, startIdx + ROWS_PER_PAGE);
+      const pageRows = filteredRows.slice(startIdx, startIdx + ROWS_PER_PAGE);
 
-      if (rows.length > ROWS_PER_PAGE) {
+      if (filteredRows.length > ROWS_PER_PAGE) {
         paginationBar.classList.remove('hidden');
-        document.getElementById('pageInfoText').innerText = `Showing ${startIdx + 1}-${Math.min(startIdx + ROWS_PER_PAGE, rows.length)} of ${rows.length} (Page ${currentVillaPage}/${totalPages})`;
+        document.getElementById('pageInfoText').innerText = `Showing ${startIdx + 1}-${Math.min(startIdx + ROWS_PER_PAGE, filteredRows.length)} of ${filteredRows.length} (Page ${currentVillaPage}/${totalPages})`;
         document.getElementById('btnPrevPage').disabled = currentVillaPage === 1;
         document.getElementById('btnNextPage').disabled = currentVillaPage === totalPages;
       } else {
@@ -686,27 +832,27 @@
         return `
           <tr class="${rowClass}" id="row-${c.rowIndex}">
             <td class="py-2 px-2 text-center font-bold border-r text-slate-500">${startIdx + idx + 1}</td>
-            <td class="py-2 px-2 border-r"><input type="text" id="edit-villa-${c.rowIndex}" value="${c.villaBuilding}" class="border rounded px-2 py-1 w-28 text-xs bg-white"></td>
-            <td class="py-2 px-2 border-r"><input type="text" id="edit-payee-${c.rowIndex}" value="${c.payee}" class="border rounded px-2 py-1 w-28 text-xs font-medium bg-white"></td>
+            <td class="py-2 px-2 border-r"><input type="text" id="edit-villa-${c.rowIndex}" value="${c.villaBuilding}" class="border border-slate-200 rounded px-2 py-1 w-28 text-xs bg-white"></td>
+            <td class="py-2 px-2 border-r"><input type="text" id="edit-payee-${c.rowIndex}" value="${c.payee}" class="border border-slate-200 rounded px-2 py-1 w-28 text-xs font-medium bg-white"></td>
             <td class="py-2 px-2 text-center border-r">
-              <select id="edit-bank-${c.rowIndex}" class="border rounded px-1.5 py-1 text-xs font-bold bg-white">
+              <select id="edit-bank-${c.rowIndex}" class="border border-slate-200 rounded px-1.5 py-1 text-xs font-bold bg-white">
                 ${banksList.map(b => `<option value="${b}" ${c.bank === b ? 'selected' : ''}>${b}</option>`).join('')}
               </select>
             </td>
-            <td class="py-2 px-2 text-center border-r"><input type="date" id="edit-date-${c.rowIndex}" value="${c.chequeDate}" class="border rounded px-1 py-1 text-xs bg-white"></td>
-            <td class="py-2 px-2 text-center border-r"><input type="text" id="edit-chq-${c.rowIndex}" value="${c.chequeNo}" class="border rounded px-1 py-1 w-20 text-xs font-mono font-bold text-center bg-white"></td>
-            <td class="py-2 px-2 text-right border-r"><input type="number" id="edit-amt-${c.rowIndex}" value="${c.amount}" class="border rounded px-1 py-1 w-24 text-xs font-bold text-right bg-white"></td>
+            <td class="py-2 px-2 text-center border-r"><input type="date" id="edit-date-${c.rowIndex}" value="${c.chequeDate}" class="border border-slate-200 rounded px-1 py-1 text-xs bg-white tabular-nums"></td>
+            <td class="py-2 px-2 text-center border-r"><input type="text" id="edit-chq-${c.rowIndex}" value="${c.chequeNo}" class="border border-slate-200 rounded px-1 py-1 w-20 text-xs font-mono font-bold text-center bg-white"></td>
+            <td class="py-2 px-2 text-right border-r"><input type="number" id="edit-amt-${c.rowIndex}" value="${c.amount}" class="border border-slate-200 rounded px-1 py-1 w-24 text-xs font-bold text-right bg-white tabular-nums"></td>
             <td class="py-2 px-2 text-center border-r">
-              <select id="edit-status-${c.rowIndex}" class="text-xs font-bold border rounded px-2 py-1 bg-white">
-                <option value="Pending" ${!ev.isDone && c.statusText !== 'Bounced' ? 'selected' : ''}>Pending (${ev.label})</option>
-                <option value="Bounced" ${c.statusText === 'Bounced' ? 'selected' : ''}>Bounced</option>
+              <select id="edit-status-${c.rowIndex}" class="text-xs font-bold border border-slate-200 rounded px-2 py-1 bg-white">
+                <option value="Pending" ${!ev.isDone && !ev.isBounced ? 'selected' : ''}>Pending (${ev.label})</option>
+                <option value="Bounced" ${ev.isBounced ? 'selected' : ''}>Bounced</option>
                 <option value="Done" ${ev.isDone ? 'selected' : ''}>Done</option>
               </select>
             </td>
-            <td class="py-2 px-2 border-r"><input type="text" id="edit-note-${c.rowIndex}" value="${c.note || ''}" class="border rounded px-2 py-1 w-28 text-xs bg-white"></td>
-            <td class="py-2 px-2 text-center flex items-center justify-center gap-2">
-              <button onclick="saveEditedRow('${c.sheetTab}', ${c.rowIndex})" title="Save Changes" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-bold shadow">Save</button>
-              <button onclick="deleteChequeRow('${c.sheetTab}', ${c.rowIndex})" title="Delete" class="text-rose-600 hover:text-rose-800 p-1"><i class="fa-solid fa-trash-can"></i></button>
+            <td class="py-2 px-2 border-r"><input type="text" id="edit-note-${c.rowIndex}" value="${c.note || ''}" class="border border-slate-200 rounded px-2 py-1 w-28 text-xs bg-white"></td>
+            <td class="print-hide-col py-2 px-2 text-center flex items-center justify-center gap-1.5">
+              <button onclick="saveEditedRow('${c.sheetTab}', ${c.rowIndex})" title="Instant Save" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-bold shadow-xs cursor-pointer">Save</button>
+              <button onclick="deleteChequeRow('${c.sheetTab}', ${c.rowIndex})" title="Delete" class="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
             </td>
           </tr>
         `;
@@ -724,16 +870,82 @@
       renderVillaSheetView();
     }
 
-    // ==================== MERGED PDF UPLOAD FOR VILLA ====================
+    async function saveEditedRow(tabName, rowIndex) {
+      const villaBuilding = document.getElementById(`edit-villa-${rowIndex}`).value.trim();
+      const payee = document.getElementById(`edit-payee-${rowIndex}`).value.trim();
+      const bank = document.getElementById(`edit-bank-${rowIndex}`).value;
+      const chequeDate = document.getElementById(`edit-date-${rowIndex}`).value;
+      const chequeNo = document.getElementById(`edit-chq-${rowIndex}`).value.trim();
+      const amount = Number(document.getElementById(`edit-amt-${rowIndex}`).value);
+      const statusText = document.getElementById(`edit-status-${rowIndex}`).value;
+      const note = document.getElementById(`edit-note-${rowIndex}`).value.trim();
+
+      if (!chequeDate || !chequeNo || !amount) {
+        showToast("তারিখ, চেক নম্বর এবং অ্যামাউন্ট দিন।", "error");
+        return;
+      }
+
+      const targetIdx = allCheques.findIndex(c => c.sheetTab === tabName && c.rowIndex === rowIndex);
+      if (targetIdx !== -1) {
+        allCheques[targetIdx] = {
+          ...allCheques[targetIdx],
+          villaBuilding, payee, bank, chequeDate, chequeNo, amount, statusText, note,
+          isDone: statusText.toLowerCase() === 'done'
+        };
+      }
+      saveLocalCache();
+      refreshAllViews();
+      showToast("সাথে সাথে আপডেট হয়েছে!");
+
+      setBgSync(true);
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'update_cheque_row',
+            tabName, rowIndex, villaBuilding, payee, bank, chequeDate, chequeNo, amount, statusText, note
+          })
+        });
+      } catch (e) {
+        showToast("ক্লাউড সিঙ্কে সমস্যা হয়েছে, Sync বাটন চাপুন", "warn");
+      } finally {
+        setBgSync(false);
+      }
+    }
+
+    async function deleteChequeRow(tabName, rowIndex) {
+      if (!confirm("চেকটি ডিলিট করতে চান?")) return;
+
+      allCheques = allCheques.filter(c => !(c.sheetTab === tabName && c.rowIndex === rowIndex));
+      allCheques.forEach(c => {
+        if (c.sheetTab === tabName && c.rowIndex > rowIndex) c.rowIndex -= 1;
+      });
+      saveLocalCache();
+      refreshAllViews();
+      showToast("চেক ডিলিট করা হয়েছে");
+
+      setBgSync(true);
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete_cheque', tabName, rowIndex })
+        });
+      } catch (e) {
+        showToast("ডিলিট সিঙ্কে সমস্যা হয়েছে", "warn");
+      } finally {
+        setBgSync(false);
+      }
+    }
+
     async function handleVillaPdfUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
       if (file.type !== 'application/pdf') {
-        alert("অনুগ্রহ করে শুধুমাত্র PDF ফাইল সিলেক্ট করুন।");
+        showToast("শুধুমাত্র PDF ফাইল সিলেক্ট করুন।", "error");
         return;
       }
       if (file.size > 15 * 1024 * 1024) {
-        alert("ফাইলের সাইজ ১৫ মেগাবাইটের নিচে হতে হবে।");
+        showToast("ফাইল ১৫ মেগাবাইটের নিচে হতে হবে।", "error");
         return;
       }
 
@@ -756,13 +968,16 @@
           });
           const result = await res.json();
           if (result.status === 'success') {
-            alert(`${activeVillaTab}-এর Merged PDF সফলভাবে আপলোড হয়েছে!`);
-            await loadSheetData();
+            const vObj = villas.find(v => v.tabName === activeVillaTab);
+            if (vObj) vObj.pdfUrl = result.pdfUrl;
+            saveLocalCache();
+            renderVillaSheetView();
+            showToast(`${activeVillaTab}-এর Merged PDF আপলোড হয়েছে!`);
           } else {
-            alert("আপলোড ব্যর্থ হয়েছে: " + (result.message || ''));
+            showToast("আপলোড ব্যর্থ হয়েছে", "error");
           }
         } catch (err) {
-          alert("পিডিএফ আপলোড করতে সমস্যা হয়েছে।");
+          showToast("পিডিএফ আপলোডে সমস্যা হয়েছে", "error");
         } finally {
           btn.disabled = false;
           btn.innerHTML = oldHtml;
@@ -772,7 +987,6 @@
       reader.readAsDataURL(file);
     }
 
-    // ==================== MANUAL WHATSAPP TRIGGER ====================
     async function triggerWhatsAppNow() {
       if (!confirm("এখনই WhatsApp-এ আজকের এবং আগামীকালের চেক রিপোর্ট পাঠাতে চান?")) return;
       const btn = document.getElementById('btnWaTest');
@@ -787,57 +1001,15 @@
         });
         const data = await res.json();
         if (data.status === 'success') {
-          alert("WhatsApp রিপোর্ট সফলভাবে পাঠানো হয়েছে!");
+          showToast("WhatsApp রিপোর্ট পাঠানো হয়েছে!");
         } else {
-          alert("সমস্যা হয়েছে: " + data.message);
+          showToast("সমস্যা হয়েছে: " + data.message, "error");
         }
       } catch (e) {
-        alert("WhatsApp পাঠাতে সমস্যা হয়েছে।");
+        showToast("WhatsApp পাঠাতে সমস্যা হয়েছে", "error");
       } finally {
         btn.disabled = false;
         btn.innerHTML = oldHtml;
-      }
-    }
-
-    async function saveEditedRow(tabName, rowIndex) {
-      const villaBuilding = document.getElementById(`edit-villa-${rowIndex}`).value.trim();
-      const payee = document.getElementById(`edit-payee-${rowIndex}`).value.trim();
-      const bank = document.getElementById(`edit-bank-${rowIndex}`).value;
-      const chequeDate = document.getElementById(`edit-date-${rowIndex}`).value;
-      const chequeNo = document.getElementById(`edit-chq-${rowIndex}`).value.trim();
-      const amount = Number(document.getElementById(`edit-amt-${rowIndex}`).value);
-      const statusText = document.getElementById(`edit-status-${rowIndex}`).value;
-      const note = document.getElementById(`edit-note-${rowIndex}`).value.trim();
-
-      if (!chequeDate || !chequeNo || !amount) {
-        alert("তারিখ, চেক নম্বর এবং অ্যামাউন্ট দিন।");
-        return;
-      }
-
-      document.getElementById('syncBarText').innerText = 'পরিবর্তন সেভ হচ্ছে...';
-      document.getElementById('syncBar').classList.remove('hidden');
-      try {
-        await fetch(SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'update_cheque_row',
-            tabName,
-            rowIndex,
-            villaBuilding,
-            payee,
-            bank,
-            chequeDate,
-            chequeNo,
-            amount,
-            statusText,
-            note
-          })
-        });
-        await loadSheetData();
-      } catch (e) {
-        alert("সেভ করতে সমস্যা হয়েছে।");
-      } finally {
-        document.getElementById('syncBar').classList.add('hidden');
       }
     }
 
@@ -864,13 +1036,13 @@
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-4 font-mono font-bold">${c.chequeNo}</td>
-            <td class="py-3 px-4 font-bold">${c.chequeDate}</td>
+            <td class="py-3 px-4 font-bold tabular-nums">${c.chequeDate}</td>
             <td class="py-3 px-4 font-bold text-blue-700">${c.sheetTab}</td>
             <td class="py-3 px-4">${c.villaBuilding}</td>
             <td class="py-3 px-4">${c.payee}</td>
             <td class="py-3 px-4 text-center font-bold">${c.bank}</td>
-            <td class="py-3 px-4 text-right font-extrabold">${formatQAR(c.amount)}</td>
-            <td class="py-3 px-4 text-center font-bold">${ev.label}</td>
+            <td class="py-3 px-4 text-right font-extrabold tabular-nums">${formatQAR(c.amount)}</td>
+            <td class="py-3 px-4 text-center font-bold"><span class="px-2 py-0.5 rounded-full text-xs ${ev.alertClass}">${ev.label}</span></td>
           </tr>
         `;
       }).join('');
@@ -881,6 +1053,15 @@
       document.getElementById('searchDate').value = '';
       document.getElementById('searchBank').value = '';
       renderSearchView();
+    }
+
+    function isDuplicateCheque(bank, chequeNo) {
+      const cleanNo = String(chequeNo || '').trim().replace(/^0+/, '');
+      if (!cleanNo) return false;
+      return allCheques.some(c =>
+        String(c.bank || '').toUpperCase() === String(bank || '').toUpperCase() &&
+        String(c.chequeNo || '').trim().replace(/^0+/, '') === cleanNo
+      );
     }
 
     function openAddChequesModal(tab = '') {
@@ -927,7 +1108,7 @@
       const count = parseInt(document.getElementById('autoCount').value, 10);
 
       if (!startNo || !startDate || !amount || !count || count < 1) {
-        alert("Start No, Start Date, Amount এবং কয়টি চেক (Count) সঠিকভাবে লিখুন।");
+        showToast("Start No, Start Date, Amount এবং Count সঠিকভাবে দিন।", "error");
         return;
       }
 
@@ -950,34 +1131,46 @@
 
     function renderFormRows() {
       const banks = ['CBQ', 'QNB', 'QIB', 'Doha Bank', 'Masraf Al Rayan', 'Dukhan Bank'];
-      document.getElementById('builderTableBody').innerHTML = formRows.map((r, i) => `
-        <tr>
-          <td class="py-2 px-2 font-bold text-slate-400">${i + 1}</td>
-          <td class="py-2 px-2">
-            <input type="text" value="${r.payee}" oninput="formRows[${i}].payee=this.value" placeholder="Payee Name" class="border rounded px-2.5 py-1.5 w-32 font-bold">
-          </td>
-          <td class="py-2 px-2">
-            <select onchange="formRows[${i}].bank=this.value" class="border rounded px-2 py-1.5 font-bold bg-white">
-              ${banks.map(b => `<option value="${b}" ${r.bank === b ? 'selected' : ''}>${b}</option>`).join('')}
-            </select>
-          </td>
-          <td class="py-2 px-2">
-            <input type="date" value="${r.chequeDate}" onchange="formRows[${i}].chequeDate=this.value" class="border rounded px-2 py-1.5">
-          </td>
-          <td class="py-2 px-2">
-            <input type="text" value="${r.chequeNo}" oninput="formRows[${i}].chequeNo=this.value" placeholder="0000541" class="border rounded px-2 py-1.5 w-24 font-mono">
-          </td>
-          <td class="py-2 px-2">
-            <input type="number" value="${r.amount}" oninput="formRows[${i}].amount=this.value; updateBuilderTotal()" placeholder="10000" class="border rounded px-2 py-1.5 w-28 font-bold">
-          </td>
-          <td class="py-2 px-2">
-            <input type="text" value="${r.note}" oninput="formRows[${i}].note=this.value" placeholder="Note" class="border rounded px-2.5 py-1.5 w-28">
-          </td>
-          <td class="py-2 px-2 text-center">
-            <button type="button" onclick="removeFormRow(${i})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-xmark"></i></button>
-          </td>
-        </tr>
-      `).join('');
+      let hasDup = false;
+
+      document.getElementById('builderTableBody').innerHTML = formRows.map((r, i) => {
+        const dup = isDuplicateCheque(r.bank, r.chequeNo);
+        if (dup) hasDup = true;
+        return `
+          <tr class="${dup ? 'bg-rose-50' : ''}">
+            <td class="py-2 px-2 font-bold text-slate-400">${i + 1}</td>
+            <td class="py-2 px-2">
+              <input type="text" value="${r.payee}" oninput="formRows[${i}].payee=this.value" placeholder="Payee Name" class="border rounded px-2.5 py-1.5 w-32 font-bold bg-white">
+            </td>
+            <td class="py-2 px-2">
+              <select onchange="formRows[${i}].bank=this.value; renderFormRows()" class="border rounded px-2 py-1.5 font-bold bg-white">
+                ${banks.map(b => `<option value="${b}" ${r.bank === b ? 'selected' : ''}>${b}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2 px-2">
+              <input type="date" value="${r.chequeDate}" onchange="formRows[${i}].chequeDate=this.value; updateBuilderTotal()" class="border rounded px-2 py-1.5 bg-white">
+            </td>
+            <td class="py-2 px-2">
+              <input type="text" value="${r.chequeNo}" oninput="formRows[${i}].chequeNo=this.value" onblur="renderFormRows()" placeholder="0000541" class="border ${dup ? 'border-rose-500 text-rose-700' : ''} rounded px-2 py-1.5 w-24 font-mono bg-white">
+              ${dup ? '<div class="text-[10px] font-bold text-rose-600">Duplicate!</div>' : ''}
+            </td>
+            <td class="py-2 px-2">
+              <input type="number" value="${r.amount}" oninput="formRows[${i}].amount=this.value; updateBuilderTotal()" placeholder="10000" class="border rounded px-2 py-1.5 w-28 font-bold bg-white">
+            </td>
+            <td class="py-2 px-2">
+              <input type="text" value="${r.note}" oninput="formRows[${i}].note=this.value" placeholder="Note" class="border rounded px-2.5 py-1.5 w-28 bg-white">
+            </td>
+            <td class="py-2 px-2 text-center">
+              <button type="button" onclick="removeFormRow(${i})" class="text-rose-500 hover:text-rose-700 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const dupBanner = document.getElementById('duplicateWarningBanner');
+      if (hasDup) dupBanner.classList.remove('hidden');
+      else dupBanner.classList.add('hidden');
+
       updateBuilderTotal();
     }
 
@@ -1005,27 +1198,39 @@
         }));
 
       if (!tabName || valid.length === 0) {
-        alert("অন্তত একটি চেকের তথ্য দিন।");
+        showToast("অন্তত একটি চেকের তথ্য দিন।", "error");
         return;
       }
 
-      const btn = document.getElementById('btnSaveCheques');
-      btn.disabled = true;
-      btn.innerText = "Saving...";
+      const existingTabRows = allCheques.filter(c => c.sheetTab === tabName);
+      let nextRowIdx = existingTabRows.length > 0 ? Math.max(...existingTabRows.map(c => c.rowIndex)) + 1 : 5;
 
+      valid.forEach((item, i) => {
+        allCheques.push({
+          ...item,
+          sheetTab: tabName,
+          rowIndex: nextRowIdx + i,
+          isDone: false
+        });
+      });
+
+      closeModal('modalAddCheques');
+      activeVillaTab = tabName;
+      saveLocalCache();
+      refreshAllViews();
+      showToast(`${valid.length}টি চেক সাথে সাথে যোগ হয়েছে!`);
+
+      setBgSync(true);
       try {
         await fetch(SCRIPT_URL, {
           method: 'POST',
           body: JSON.stringify({ action: 'add_cheques', tabName, cheques: valid })
         });
-        closeModal('modalAddCheques');
-        activeVillaTab = tabName;
-        await loadSheetData();
+        loadSheetData(false);
       } catch (e) {
-        alert("সেভ করতে সমস্যা হয়েছে।");
+        showToast("ক্লাউডে সেভ করতে সমস্যা হয়েছে", "warn");
       } finally {
-        btn.disabled = false;
-        btn.innerText = "Save to Google Sheet";
+        setBgSync(false);
       }
     }
 
@@ -1034,17 +1239,23 @@
     async function submitCreateVillaTab() {
       const tabName = document.getElementById('inputNewTabName').value.trim().toUpperCase();
       if (!tabName) return;
-      await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'create_villa_tab', tabName }) });
-      closeModal('modalNewVilla');
-      activeVillaTab = tabName;
-      await loadSheetData();
-    }
 
-    async function deleteChequeRow(tabName, rowIndex) {
-      if (!confirm("ডিলিট করতে চান?")) return;
-      document.getElementById('syncBar').classList.remove('hidden');
-      await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'delete_cheque', tabName, rowIndex }) });
-      await loadSheetData();
+      if (!villas.some(v => v.tabName === tabName)) {
+        villas.push({ tabName, villaBuilding: tabName, payee: '', pdfUrl: '' });
+      }
+      closeModal('modalNewVilla');
+      document.getElementById('inputNewTabName').value = '';
+      activeVillaTab = tabName;
+      saveLocalCache();
+      refreshAllViews();
+      showToast(`${tabName} ট্যাব তৈরি হয়েছে!`);
+
+      setBgSync(true);
+      try {
+        await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'create_villa_tab', tabName }) });
+      } finally {
+        setBgSync(false);
+      }
     }
 
     function switchMainView(view) {
@@ -1062,3 +1273,4 @@
   </script>
 </body>
 </html>
+```[cite: 1]
