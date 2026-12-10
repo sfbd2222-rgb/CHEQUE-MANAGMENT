@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cheque Management Tracker (QAR) — Pro</title>
+  <title>Cheque Management Tracker (QAR) — Pro + AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -115,9 +116,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Cheque Management Tracker</h1>
-            <span class="text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full">QAR PRO</span>
+            <span class="text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full">QAR PRO + AI</span>
           </div>
-          <p class="text-[11px] text-slate-400">Instant Sync • Duplicate Guard • Merged PDF & Auto WhatsApp</p>
+          <p class="text-[11px] text-slate-400">Instant Sync • AI PDF Reader • Duplicate Guard • Merged PDF & WhatsApp</p>
         </div>
       </div>
 
@@ -253,6 +254,10 @@
       <div class="no-print bg-white p-3 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div id="villaTabsBar" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <input type="file" id="aiAutoPdfInput" accept="application/pdf" class="hidden" onchange="handleAiPdfAutoFillForVilla(event)">
+          <button onclick="document.getElementById('aiAutoPdfInput').click()" id="btnAiReadPdf" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> AI Read PDF
+          </button>
           <input type="file" id="villaPdfInput" accept="application/pdf" class="hidden" onchange="handleVillaPdfUpload(event)">
           <button onclick="document.getElementById('villaPdfInput').click()" id="btnUploadVillaPdf" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
             <i class="fa-solid fa-file-pdf"></i> Upload Merged PDF
@@ -267,6 +272,15 @@
             <i class="fa-solid fa-plus"></i> Add to <span id="currentTabBtnLabel">Villa</span>
           </button>
         </div>
+      </div>
+
+      <!-- AI STATUS BANNER (WHEN READING PDF) -->
+      <div id="aiProgressBanner" class="no-print hidden bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-xs font-bold text-indigo-900">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-spinner fa-spin text-indigo-600"></i>
+          <span id="aiProgressText">AI PDF পড়ছে...</span>
+        </div>
+        <span id="aiProgressPct" class="tabular-nums">0%</span>
       </div>
 
       <!-- PRINT ONLY HEADER -->
@@ -343,7 +357,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div class="md:col-span-2">
             <label class="block text-xs font-bold text-slate-700 mb-1">চেক নম্বর, প্রাপক (Payee), বা ভিলা দিয়ে খুঁজুন</label>
-            <input type="text" id="searchText" oninput="renderSearchView()" placeholder="যেমন: 0000541 বা DOHA BANK..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
+            <input type="text" id="searchText" oninput="renderSearchView()" placeholder="যেমন: 01000701 বা HASSEN ALI..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">তারিখ (Cheque Date)</label>
@@ -416,8 +430,8 @@
       
       <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
         <div>
-          <h3 class="font-extrabold text-base"><i class="fa-solid fa-money-check-dollar text-blue-400 mr-2"></i>চেক এন্ট্রি ফর্ম (Duplicate Guard Active)</h3>
-          <p class="text-xs text-slate-400">একই ব্যাংকে ডুপ্লিকেট চেক নম্বর থাকলে সাথে সাথে সতর্কতা দেখাবে</p>
+          <h3 class="font-extrabold text-base"><i class="fa-solid fa-money-check-dollar text-blue-400 mr-2"></i>চেক এন্ট্রি ফর্ম (AI Ready + Duplicate Guard)</h3>
+          <p class="text-xs text-slate-400">PDF থেকে AI ডাটা আনলে বা হাতে লিখলে যাচাই করে Save Instantly চাপুন</p>
         </div>
         <button onclick="closeModal('modalAddCheques')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
       </div>
@@ -431,7 +445,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Villa / Building No. (Default for rows) *</label>
-            <input type="text" id="formVillaBuilding" placeholder="যেমন: DOHA BANK- Villa -30" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <input type="text" id="formVillaBuilding" placeholder="যেমন: VILLA-15 বা Building No." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
           </div>
         </div>
 
@@ -461,11 +475,11 @@
             </div>
             <div>
               <label class="block text-[11px] font-semibold mb-1">Amount (QAR)</label>
-              <input type="number" id="autoAmount" placeholder="14000" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white font-bold">
+              <input type="number" id="autoAmount" placeholder="4000" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white font-bold">
             </div>
             <div>
               <label class="block text-[11px] font-semibold mb-1">Payee Name</label>
-              <input type="text" id="autoPayee" placeholder="DOHA BANK" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+              <input type="text" id="autoPayee" placeholder="PAYEE NAME" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
             </div>
             <div>
               <label class="block text-[11px] font-semibold mb-1 text-blue-900">কয়টি চেক (Count) *</label>
@@ -521,7 +535,11 @@
   </div>
 
   <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbziTwg2VYcftUuDx4o2qsH3saLBfFxhZBdk_xGhDf1nZ1SdUZUaZpUtn2-B2veaaJpF/exec";
+    const GEMINI_API_KEY = "AQ.Ab8RN6L1Kw19LrMgzbS8tq7UalEwRNf45p9fxIFgtARxKjpNhQ";
+    const GEMINI_MODEL = "gemini-3.5-flash-lite";
     const CACHE_KEY = 'cheque_tracker_cache_v3';
     const ROWS_PER_PAGE = 50;
 
@@ -655,6 +673,143 @@
         if (manualSync) showToast("সিঙ্ক করতে সমস্যা হয়েছে", "error");
       } finally {
         setBgSync(false);
+      }
+    }
+
+    /* ==================== GEMINI AI PDF READER ==================== */
+    function normalizeBankCode(rawBank) {
+      const u = String(rawBank || '').toUpperCase();
+      if (u.includes('CBQ') || u.includes('COMMERCIAL')) return 'CBQ';
+      if (u.includes('QNB')) return 'QNB';
+      if (u.includes('QIB') || u.includes('ISLAMIC')) return 'QIB';
+      if (u.includes('DOHA')) return 'Doha Bank';
+      if (u.includes('RAYAN')) return 'Masraf Al Rayan';
+      if (u.includes('DUKHAN') || u.includes('BARWA')) return 'Dukhan Bank';
+      return rawBank ? String(rawBank).trim() : 'CBQ';
+    }
+
+    async function extractChequesWithGeminiImage(base64Jpeg, pageNum) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+
+      const prompt = `
+Extract all cheques visible on this image.
+Return ONLY a valid JSON array (no markdown, no explanation).
+Each item must have these exact keys:
+- "bank": short bank code like "CBQ", "QNB", "QIB", "Doha Bank", "Masraf Al Rayan", "Dukhan Bank", or bank name
+- "chequeNo": cheque number as string (keep leading zeros if present, e.g. "01000701")
+- "chequeDate": date in "YYYY-MM-DD" format if readable, else ""
+- "amount": numeric amount without commas (e.g. 4000)
+- "payee": payee / "Pay to the order of" name if readable, else ""
+If no cheques are found, return [].
+      `.trim();
+
+      const body = {
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: base64Jpeg } }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json'
+        }
+      };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      }
+
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+      const cleanJson = rawText.replace(/```json|```/gi, '').trim();
+      const parsed = JSON.parse(cleanJson);
+      if (!Array.isArray(parsed)) return [];
+
+      return parsed.map((item, idx) => ({
+        payee: String(item.payee || '').trim() || 'PAYEE',
+        bank: normalizeBankCode(item.bank),
+        chequeDate: cleanDateStr(item.chequeDate),
+        chequeNo: String(item.chequeNo || '').trim(),
+        amount: Number(String(item.amount || '').replace(/,/g, '')) || '',
+        note: `Page ${pageNum} #${idx + 1}`
+      }));
+    }
+
+    async function handleAiPdfAutoFillForVilla(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (villas.length === 0) {
+        openNewVillaModal();
+        event.target.value = '';
+        return;
+      }
+
+      const banner = document.getElementById('aiProgressBanner');
+      const txtEl = document.getElementById('aiProgressText');
+      const pctEl = document.getElementById('aiProgressPct');
+      const btn = document.getElementById('btnAiReadPdf');
+
+      banner.classList.remove('hidden');
+      btn.disabled = true;
+
+      const collected = [];
+
+      try {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        const totalPages = pdf.numPages;
+
+        for (let p = 1; p <= totalPages; p++) {
+          const pct = Math.round(((p - 0.3) / totalPages) * 100);
+          pctEl.innerText = `${pct}%`;
+          txtEl.innerText = `Page ${p}/${totalPages} — AI দিয়ে চেক রিড করা হচ্ছে...`;
+
+          const page = await pdf.getPage(p);
+          const viewport = page.getViewport({ scale: 1.7 });
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const base64Jpeg = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+          const items = await extractChequesWithGeminiImage(base64Jpeg, p);
+          collected.push(...items);
+
+          pctEl.innerText = `${Math.round((p / totalPages) * 100)}%`;
+        }
+
+        if (collected.length === 0) {
+          showToast("PDF থেকে কোনো চেক শনাক্ত করা যায়নি", "warn");
+          return;
+        }
+
+        const sel = document.getElementById('formVillaTab');
+        sel.innerHTML = villas.map(v => `<option value="${v.tabName}">${v.tabName}</option>`).join('');
+        sel.value = activeVillaTab;
+        document.getElementById('formVillaBuilding').value = activeVillaTab;
+
+        formRows = collected;
+        renderFormRows();
+        document.getElementById('modalAddCheques').classList.remove('hidden');
+        showToast(`AI ${collected.length}টি চেক পড়ে ফর্মে বসিয়েছে! যাচাই করে Save চাপুন।`);
+      } catch (err) {
+        console.error(err);
+        showToast("AI PDF রিড করতে সমস্যা হয়েছে: " + err.message, "error");
+      } finally {
+        banner.classList.add('hidden');
+        btn.disabled = false;
+        event.target.value = '';
       }
     }
 
@@ -1071,7 +1226,7 @@
       if (tab) sel.value = tab;
       
       formRows = [
-        { payee: 'DOHA BANK', bank: 'CBQ', chequeDate: '', chequeNo: '', amount: '', note: '' }
+        { payee: '', bank: 'CBQ', chequeDate: '', chequeNo: '', amount: '', note: '' }
       ];
       renderFormRows();
       document.getElementById('modalAddCheques').classList.remove('hidden');
@@ -1084,10 +1239,10 @@
     function addNewFormRow() {
       const last = formRows[formRows.length - 1];
       formRows.push({
-        payee: last ? last.payee : 'DOHA BANK',
+        payee: last ? last.payee : '',
         bank: last ? last.bank : 'CBQ',
         chequeDate: '',
-        chequeNo: last && last.chequeNo ? String(Number(last.chequeNo) + 1).padStart(7, '0') : '',
+        chequeNo: last && last.chequeNo && /^\d+$/.test(last.chequeNo) ? String(Number(last.chequeNo) + 1).padStart(last.chequeNo.length, '0') : '',
         amount: last ? last.amount : '',
         note: ''
       });
@@ -1101,10 +1256,12 @@
 
     function autoGenerateRows() {
       const bank = document.getElementById('autoBank').value;
-      const startNo = Number(document.getElementById('autoStartNo').value);
+      const startNoRaw = String(document.getElementById('autoStartNo').value || '').trim();
+      const startNo = Number(startNoRaw);
+      const padLen = Math.max(startNoRaw.length, 7);
       const startDate = document.getElementById('autoStartDate').value;
       const amount = Number(document.getElementById('autoAmount').value);
-      const payee = document.getElementById('autoPayee').value.trim() || 'DOHA BANK';
+      const payee = document.getElementById('autoPayee').value.trim() || 'PAYEE';
       const count = parseInt(document.getElementById('autoCount').value, 10);
 
       if (!startNo || !startDate || !amount || !count || count < 1) {
@@ -1121,7 +1278,7 @@
           payee: payee,
           bank: bank,
           chequeDate: dateStr,
-          chequeNo: String(startNo + i).padStart(7, '0'),
+          chequeNo: String(startNo + i).padStart(padLen, '0'),
           amount: amount,
           note: `Installment #${i+1}`
         });
@@ -1140,7 +1297,7 @@
           <tr class="${dup ? 'bg-rose-50' : ''}">
             <td class="py-2 px-2 font-bold text-slate-400">${i + 1}</td>
             <td class="py-2 px-2">
-              <input type="text" value="${r.payee}" oninput="formRows[${i}].payee=this.value" placeholder="Payee Name" class="border rounded px-2.5 py-1.5 w-32 font-bold bg-white">
+              <input type="text" value="${r.payee}" oninput="formRows[${i}].payee=this.value" placeholder="Payee Name" class="border rounded px-2.5 py-1.5 w-36 font-bold bg-white">
             </td>
             <td class="py-2 px-2">
               <select onchange="formRows[${i}].bank=this.value; renderFormRows()" class="border rounded px-2 py-1.5 font-bold bg-white">
@@ -1151,11 +1308,11 @@
               <input type="date" value="${r.chequeDate}" onchange="formRows[${i}].chequeDate=this.value; updateBuilderTotal()" class="border rounded px-2 py-1.5 bg-white">
             </td>
             <td class="py-2 px-2">
-              <input type="text" value="${r.chequeNo}" oninput="formRows[${i}].chequeNo=this.value" onblur="renderFormRows()" placeholder="0000541" class="border ${dup ? 'border-rose-500 text-rose-700' : ''} rounded px-2 py-1.5 w-24 font-mono bg-white">
+              <input type="text" value="${r.chequeNo}" oninput="formRows[${i}].chequeNo=this.value" onblur="renderFormRows()" placeholder="01000701" class="border ${dup ? 'border-rose-500 text-rose-700' : ''} rounded px-2 py-1.5 w-24 font-mono bg-white">
               ${dup ? '<div class="text-[10px] font-bold text-rose-600">Duplicate!</div>' : ''}
             </td>
             <td class="py-2 px-2">
-              <input type="number" value="${r.amount}" oninput="formRows[${i}].amount=this.value; updateBuilderTotal()" placeholder="10000" class="border rounded px-2 py-1.5 w-28 font-bold bg-white">
+              <input type="number" value="${r.amount}" oninput="formRows[${i}].amount=this.value; updateBuilderTotal()" placeholder="4000" class="border rounded px-2 py-1.5 w-28 font-bold bg-white">
             </td>
             <td class="py-2 px-2">
               <input type="text" value="${r.note}" oninput="formRows[${i}].note=this.value" placeholder="Note" class="border rounded px-2.5 py-1.5 w-28 bg-white">
@@ -1188,7 +1345,7 @@
         .filter(r => r.chequeDate && r.chequeNo && Number(r.amount) > 0)
         .map(r => ({
           villaBuilding,
-          payee: r.payee || 'DOHA BANK',
+          payee: r.payee || 'PAYEE',
           bank: r.bank,
           chequeDate: r.chequeDate,
           chequeNo: r.chequeNo,
@@ -1273,4 +1430,3 @@
   </script>
 </body>
 </html>
-```[cite: 1]
