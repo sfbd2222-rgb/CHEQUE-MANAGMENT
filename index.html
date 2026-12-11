@@ -118,11 +118,14 @@
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Cheque Management Tracker</h1>
             <span class="text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full">QAR PRO + AI</span>
           </div>
-          <p class="text-[11px] text-slate-400">Instant Sync • AI PDF Reader • Duplicate Guard • Multi-PDF & WhatsApp</p>
+          <p class="text-[11px] text-slate-400">Instant Sync • Chunked AI PDF Reader • Multi-Key Failover • WhatsApp</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button onclick="resetExhaustedKeyIndexes()" title="লিমিট শেষ হওয়া কীগুলো রিসেট করুন" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-700 flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-key"></i> Reset Keys
+        </button>
         <button onclick="triggerWhatsAppNow()" id="btnWaTest" class="bg-emerald-600 hover:bg-emerald-500 text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs flex items-center gap-1.5 transition cursor-pointer">
           <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Report
         </button>
@@ -252,7 +255,6 @@
       
       <!-- VILLA SEARCH, QUICK JUMP, TABS & ACTION BAR -->
       <div class="no-print bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
-        <!-- Search & Quick Jump Row -->
         <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
           <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
             <div class="relative flex-1 max-w-xs">
@@ -280,7 +282,6 @@
           </div>
         </div>
 
-        <!-- Tabs + Actions Row -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div id="villaTabsBar" class="flex items-center gap-1.5 overflow-x-auto pb-1 flex-1 min-w-0"></div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -304,7 +305,7 @@
         </div>
       </div>
 
-      <!-- AI STATUS BANNER (WHEN READING PDF) -->
+      <!-- AI STATUS BANNER -->
       <div id="aiProgressBanner" class="no-print hidden bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-xs font-bold text-indigo-900">
         <div class="flex items-center gap-2.5">
           <i class="fa-solid fa-spinner fa-spin text-indigo-600"></i>
@@ -435,7 +436,7 @@
 
   </main>
 
-  <!-- MODAL: PDF MANAGER (MULTIPLE SAVE + REPLACE) -->
+  <!-- MODAL: PDF MANAGER -->
   <div id="modalPdfManager" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
       <div class="bg-slate-900 text-white px-5 py-4 flex justify-between items-center">
@@ -610,8 +611,9 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbziTwg2VYcftUuDx4o2qsH3saLBfFxhZBdk_xGhDf1nZ1SdUZUaZpUtn2-B2veaaJpF/exec";
-    const CACHE_KEY = 'cheque_tracker_cache_v5';
+    const CACHE_KEY = 'cheque_tracker_cache_v6';
     const ROWS_PER_PAGE = 50;
+    const PAGES_PER_CHUNK = 3;
 
     let villas = [];
     let allCheques = [];
@@ -621,6 +623,7 @@
     let currentVillaPage = 1;
     let formRows = [];
     let pendingBgTasks = 0;
+    let sessionExhaustedKeyIndexes = [];
 
     function showToast(msg, type = 'success') {
       const box = document.getElementById('toastBox');
@@ -630,6 +633,11 @@
       el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check text-emerald-400'}"></i><span>${msg}</span>`;
       box.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2500);
+    }
+
+    function resetExhaustedKeyIndexes() {
+      sessionExhaustedKeyIndexes = [];
+      showToast("API Key লিমিট ট্র্যাকার রিসেট হয়েছে");
     }
 
     function setBgSync(active) {
@@ -726,7 +734,6 @@
       const clearBtn = document.getElementById('btnClearVillaSearch');
       if (villaTabSearchQuery) clearBtn.classList.remove('hidden');
       else clearBtn.classList.add('hidden');
-
       renderVillaTabsBar();
     }
 
@@ -790,7 +797,7 @@
       }
     }
 
-    /* ==================== GEMINI AI PDF READER (VIA APPS SCRIPT) ==================== */
+    /* ==================== CHUNKED GEMINI AI PDF READER (VIA APPS SCRIPT MULTI-KEY) ==================== */
     function normalizeBankCode(rawBank) {
       const u = String(rawBank || '').toUpperCase();
       if (u.includes('CBQ') || u.includes('COMMERCIAL')) return 'CBQ';
@@ -808,13 +815,18 @@
         body: JSON.stringify({
           action: 'extract_cheques_ai',
           pageNum: pageNum,
-          base64Jpeg: base64Jpeg
+          base64Jpeg: base64Jpeg,
+          exhaustedIndexes: sessionExhaustedKeyIndexes
         })
       });
 
       const data = await res.json();
       if (data.status !== 'success') {
         throw new Error(data.message || 'AI extraction failed');
+      }
+
+      if (Array.isArray(data.newlyExhaustedIndexes) && data.newlyExhaustedIndexes.length > 0) {
+        sessionExhaustedKeyIndexes = Array.from(new Set([...sessionExhaustedKeyIndexes, ...data.newlyExhaustedIndexes]));
       }
 
       const list = Array.isArray(data.items) ? data.items : [];
@@ -852,25 +864,33 @@
         const buf = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
         const totalPages = pdf.numPages;
+        const totalChunks = Math.ceil(totalPages / PAGES_PER_CHUNK);
 
-        for (let p = 1; p <= totalPages; p++) {
-          const pct = Math.round(((p - 0.3) / totalPages) * 100);
-          pctEl.innerText = `${pct}%`;
-          txtEl.innerText = `Page ${p}/${totalPages} — AI দিয়ে চেক রিড করা হচ্ছে...`;
+        for (let chunkIdx = 0; chunkIdx < totalChunks; chunkIdx++) {
+          const startPage = chunkIdx * PAGES_PER_CHUNK + 1;
+          const endPage = Math.min((chunkIdx + 1) * PAGES_PER_CHUNK, totalPages);
 
-          const page = await pdf.getPage(p);
-          const viewport = page.getViewport({ scale: 1.7 });
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          await page.render({ canvasContext: ctx, viewport }).promise;
+          for (let p = startPage; p <= endPage; p++) {
+            const pct = Math.round(((p - 0.3) / totalPages) * 100);
+            pctEl.innerText = `${pct}%`;
+            txtEl.innerText = `Chunk ${chunkIdx + 1}/${totalChunks} • Page ${p}/${totalPages} — AI দিয়ে চেক রিড করা হচ্ছে...`;
 
-          const base64Jpeg = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
-          const items = await extractChequesWithScriptAI(base64Jpeg, p);
-          collected.push(...items);
+            const page = await pdf.getPage(p);
+            const viewport = page.getViewport({ scale: 1.7 });
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: ctx, viewport }).promise;
 
-          pctEl.innerText = `${Math.round((p / totalPages) * 100)}%`;
+            const base64Jpeg = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+            const items = await extractChequesWithScriptAI(base64Jpeg, p);
+            collected.push(...items);
+
+            canvas.width = 0;
+            canvas.height = 0;
+            pctEl.innerText = `${Math.round((p / totalPages) * 100)}%`;
+          }
         }
 
         if (collected.length === 0) {
