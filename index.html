@@ -118,7 +118,7 @@
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Cheque Management Tracker</h1>
             <span class="text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full">QAR PRO + AI</span>
           </div>
-          <p class="text-[11px] text-slate-400">Instant Sync • AI PDF Reader • Duplicate Guard • Merged PDF & WhatsApp</p>
+          <p class="text-[11px] text-slate-400">Instant Sync • AI PDF Reader • Duplicate Guard • Multi-PDF & WhatsApp</p>
         </div>
       </div>
 
@@ -250,27 +250,57 @@
     <!-- ==================== VIEW 2: INDIVIDUAL VILLA SHEETS ==================== -->
     <section id="view-villas" class="hidden space-y-4">
       
-      <!-- VILLA TABS & ACTION BAR -->
-      <div class="no-print bg-white p-3 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div id="villaTabsBar" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <input type="file" id="aiAutoPdfInput" accept="application/pdf" class="hidden" onchange="handleAiPdfAutoFillForVilla(event)">
-          <button onclick="document.getElementById('aiAutoPdfInput').click()" id="btnAiReadPdf" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> AI Read PDF
-          </button>
-          <input type="file" id="villaPdfInput" accept="application/pdf" class="hidden" onchange="handleVillaPdfUpload(event)">
-          <button onclick="document.getElementById('villaPdfInput').click()" id="btnUploadVillaPdf" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
-            <i class="fa-solid fa-file-pdf"></i> Upload Merged PDF
-          </button>
-          <a id="btnViewVillaPdf" href="#" target="_blank" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition">
-            <i class="fa-solid fa-eye"></i> View PDF
-          </a>
-          <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
-            <i class="fa-solid fa-print"></i> Print A4
-          </button>
-          <button onclick="openAddChequesForCurrentTab()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer">
-            <i class="fa-solid fa-plus"></i> Add to <span id="currentTabBtnLabel">Villa</span>
-          </button>
+      <!-- VILLA SEARCH, QUICK JUMP, TABS & ACTION BAR -->
+      <div class="no-print bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+        <!-- Search & Quick Jump Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+            <div class="relative flex-1 max-w-xs">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="villaTabSearchInput" oninput="handleVillaTabSearch()" placeholder="Villa নম্বর বা নাম লিখে খুঁজুন..." class="w-full border border-slate-300 rounded-xl pl-8 pr-7 py-1.5 text-xs font-semibold focus:outline-none focus:border-blue-500 bg-slate-50 focus:bg-white">
+              <button onclick="clearVillaTabSearch()" id="btnClearVillaSearch" class="hidden text-slate-400 hover:text-rose-600 text-xs absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer" title="Clear search">
+                <i class="fa-solid fa-circle-xmark"></i>
+              </button>
+            </div>
+
+            <select id="villaQuickJumpSelect" onchange="quickJumpToVilla(this.value)" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-50 text-slate-800 max-w-[220px] cursor-pointer">
+              <option value="">-- দ্রুত Villa সিলেক্ট করুন --</option>
+            </select>
+
+            <span id="villaFilterMatchCount" class="text-[11px] font-bold text-slate-500"></span>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="scrollVillaTabs(-260)" title="Scroll Left" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button type="button" onclick="scrollVillaTabs(260)" title="Scroll Right" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs + Actions Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="villaTabsBar" class="flex items-center gap-1.5 overflow-x-auto pb-1 flex-1 min-w-0"></div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <input type="file" id="aiAutoPdfInput" accept="application/pdf" class="hidden" onchange="handleAiPdfAutoFillForVilla(event)">
+            <button onclick="document.getElementById('aiAutoPdfInput').click()" id="btnAiReadPdf" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> AI Read PDF
+            </button>
+            <button onclick="openPdfManagerModal('upload')" id="btnUploadVillaPdf" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-file-pdf"></i> Save / Replace PDF
+            </button>
+            <button onclick="openPdfManagerModal('view')" id="btnViewVillaPdf" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+              <i class="fa-solid fa-eye"></i> PDFs (<span id="villaPdfCountBadge">0</span>)
+            </button>
+            <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-print"></i> Print A4
+            </button>
+            <button onclick="openAddChequesForCurrentTab()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer">
+              <i class="fa-solid fa-plus"></i> Add to <span id="currentTabBtnLabel">Villa</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -405,6 +435,48 @@
 
   </main>
 
+  <!-- MODAL: PDF MANAGER (MULTIPLE SAVE + REPLACE) -->
+  <div id="modalPdfManager" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex justify-between items-center">
+        <div>
+          <h3 class="font-bold text-sm"><i class="fa-solid fa-file-pdf text-rose-400 mr-2"></i><span id="pdfModalVillaLabel">VILLA</span> — PDF ফাইলসমূহ</h3>
+          <p class="text-[11px] text-slate-400">একাধিক PDF আলাদাভাবে সেভ রাখুন অথবা পুরোনো PDF রিপ্লেস করুন</p>
+        </div>
+        <button onclick="closeModal('modalPdfManager')" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+          <div class="text-xs font-extrabold text-slate-800">নতুন PDF সেভ বা রিপ্লেস করুন</div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">মোড নির্বাচন করুন</label>
+            <select id="pdfUploadMode" onchange="toggleReplaceTargetSelect()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              <option value="save_new">নতুন PDF হিসেবে সেভ করুন (আগের PDF গুলো অক্ষত থাকবে)</option>
+              <option value="replace_existing">বিদ্যমান PDF রিপ্লেস করুন (নির্বাচিত পুরোনো PDF মুছে নতুনটি বসবে)</option>
+            </select>
+          </div>
+          <div id="replaceTargetWrap" class="hidden">
+            <label class="block text-[11px] font-bold text-rose-700 mb-1">কোন PDF ফাইলটি রিপ্লেস করতে চান?</label>
+            <select id="pdfReplaceTargetSelect" class="w-full border border-rose-300 rounded-xl px-3 py-2 text-xs font-bold bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">PDF ফাইল সিলেক্ট করুন (Max 15MB)</label>
+            <input type="file" id="pdfManagerFileInput" accept="application/pdf" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-white">
+          </div>
+          <button onclick="executeVillaPdfAction()" id="btnConfirmPdfAction" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-2.5 rounded-xl shadow cursor-pointer">
+            Upload PDF to Drive
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold text-slate-800">সেভ করা PDF তালিকা</div>
+          <div id="pdfFilesListBox" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: NEW VILLA -->
   <div id="modalNewVilla" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
@@ -538,14 +610,13 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbziTwg2VYcftUuDx4o2qsH3saLBfFxhZBdk_xGhDf1nZ1SdUZUaZpUtn2-B2veaaJpF/exec";
-    const GEMINI_API_KEY = "AQ.Ab8RN6L1Kw19LrMgzbS8tq7UalEwRNf45p9fxIFgtARxKjpNhQ";
-    const GEMINI_MODEL = "gemini-3.5-flash-lite";
-    const CACHE_KEY = 'cheque_tracker_cache_v3';
+    const CACHE_KEY = 'cheque_tracker_cache_v5';
     const ROWS_PER_PAGE = 50;
 
     let villas = [];
     let allCheques = [];
     let activeVillaTab = '';
+    let villaTabSearchQuery = '';
     let villaStatusFilter = 'ALL';
     let currentVillaPage = 1;
     let formRows = [];
@@ -636,13 +707,56 @@
       if ((!activeVillaTab || !villas.some(v => v.tabName === activeVillaTab)) && villas.length > 0) {
         activeVillaTab = villas[0].tabName;
       }
+      populateVillaQuickJump();
       renderDashboard();
       renderVillaSheetView();
       renderSearchView();
     }
 
+    function populateVillaQuickJump() {
+      const sel = document.getElementById('villaQuickJumpSelect');
+      if (!sel) return;
+      sel.innerHTML = `<option value="">-- দ্রুত Villa সিলেক্ট করুন (${villas.length}) --</option>` +
+        villas.map(v => `<option value="${v.tabName}" ${v.tabName === activeVillaTab ? 'selected' : ''}>${v.tabName}</option>`).join('');
+    }
+
+    function handleVillaTabSearch() {
+      const inp = document.getElementById('villaTabSearchInput');
+      villaTabSearchQuery = (inp.value || '').trim().toLowerCase();
+      const clearBtn = document.getElementById('btnClearVillaSearch');
+      if (villaTabSearchQuery) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      renderVillaTabsBar();
+    }
+
+    function clearVillaTabSearch() {
+      document.getElementById('villaTabSearchInput').value = '';
+      villaTabSearchQuery = '';
+      document.getElementById('btnClearVillaSearch').classList.add('hidden');
+      document.getElementById('villaFilterMatchCount').innerText = '';
+      renderVillaTabsBar();
+    }
+
+    function quickJumpToVilla(tabName) {
+      if (!tabName) return;
+      selectVillaTab(tabName);
+      setTimeout(() => {
+        const activeBtn = document.querySelector('#villaTabsBar button[data-tab="' + CSS.escape(tabName) + '"]');
+        if (activeBtn) activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }, 40);
+    }
+
+    function scrollVillaTabs(offset) {
+      const bar = document.getElementById('villaTabsBar');
+      if (bar) bar.scrollBy({ left: offset, behavior: 'smooth' });
+    }
+
     function applyDataToUI(data) {
-      villas = data.villas || [];
+      villas = (data.villas || []).map(v => ({
+        ...v,
+        pdfFiles: Array.isArray(v.pdfFiles) ? v.pdfFiles : (v.pdfUrl ? [{ name: `${v.tabName}_Cheques.pdf`, url: v.pdfUrl, uploadedAt: '' }] : [])
+      }));
       allCheques = (data.cheques || []).map(c => ({
         ...c,
         chequeDate: cleanDateStr(c.chequeDate)
@@ -676,7 +790,7 @@
       }
     }
 
-    /* ==================== GEMINI AI PDF READER ==================== */
+    /* ==================== GEMINI AI PDF READER (VIA APPS SCRIPT) ==================== */
     function normalizeBankCode(rawBank) {
       const u = String(rawBank || '').toUpperCase();
       if (u.includes('CBQ') || u.includes('COMMERCIAL')) return 'CBQ';
@@ -688,53 +802,23 @@
       return rawBank ? String(rawBank).trim() : 'CBQ';
     }
 
-    async function extractChequesWithGeminiImage(base64Jpeg, pageNum) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-
-      const prompt = `
-Extract all cheques visible on this image.
-Return ONLY a valid JSON array (no markdown, no explanation).
-Each item must have these exact keys:
-- "bank": short bank code like "CBQ", "QNB", "QIB", "Doha Bank", "Masraf Al Rayan", "Dukhan Bank", or bank name
-- "chequeNo": cheque number as string (keep leading zeros if present, e.g. "01000701")
-- "chequeDate": date in "YYYY-MM-DD" format if readable, else ""
-- "amount": numeric amount without commas (e.g. 4000)
-- "payee": payee / "Pay to the order of" name if readable, else ""
-If no cheques are found, return [].
-      `.trim();
-
-      const body = {
-        contents: [
-          {
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: 'image/jpeg', data: base64Jpeg } }
-            ]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json'
-        }
-      };
-
-      const res = await fetch(endpoint, {
+    async function extractChequesWithScriptAI(base64Jpeg, pageNum) {
+      const res = await fetch(SCRIPT_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+        body: JSON.stringify({
+          action: 'extract_cheques_ai',
+          pageNum: pageNum,
+          base64Jpeg: base64Jpeg
+        })
       });
 
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      if (data.status !== 'success') {
+        throw new Error(data.message || 'AI extraction failed');
       }
 
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-      const cleanJson = rawText.replace(/```json|```/gi, '').trim();
-      const parsed = JSON.parse(cleanJson);
-      if (!Array.isArray(parsed)) return [];
-
-      return parsed.map((item, idx) => ({
+      const list = Array.isArray(data.items) ? data.items : [];
+      return list.map((item, idx) => ({
         payee: String(item.payee || '').trim() || 'PAYEE',
         bank: normalizeBankCode(item.bank),
         chequeDate: cleanDateStr(item.chequeDate),
@@ -783,7 +867,7 @@ If no cheques are found, return [].
           await page.render({ canvasContext: ctx, viewport }).promise;
 
           const base64Jpeg = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
-          const items = await extractChequesWithGeminiImage(base64Jpeg, p);
+          const items = await extractChequesWithScriptAI(base64Jpeg, p);
           collected.push(...items);
 
           pctEl.innerText = `${Math.round((p / totalPages) * 100)}%`;
@@ -905,20 +989,49 @@ If no cheques are found, return [].
       renderVillaSheetView();
     }
 
-    function renderVillaSheetView() {
+    function renderVillaTabsBar() {
       const tabsBar = document.getElementById('villaTabsBar');
+      const countEl = document.getElementById('villaFilterMatchCount');
       if (villas.length === 0) {
         tabsBar.innerHTML = `<span class="text-xs text-slate-400">কোনো ট্যাব নেই।</span>`;
+        if (countEl) countEl.innerText = '';
         return;
       }
 
-      tabsBar.innerHTML = villas.map(v => `
-        <button onclick="selectVillaTab('${v.tabName}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${v.tabName === activeVillaTab ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-          <i class="fa-solid fa-building text-blue-400"></i>
-          <span>${v.tabName}</span>
-          ${v.pdfUrl ? '<i class="fa-solid fa-file-pdf text-rose-400" title="Merged PDF Attached"></i>' : ''}
-        </button>
-      `).join('');
+      const filteredVillas = villaTabSearchQuery
+        ? villas.filter(v =>
+            String(v.tabName || '').toLowerCase().includes(villaTabSearchQuery) ||
+            String(v.villaBuilding || '').toLowerCase().includes(villaTabSearchQuery) ||
+            String(v.payee || '').toLowerCase().includes(villaTabSearchQuery)
+          )
+        : villas;
+
+      if (countEl) {
+        countEl.innerText = villaTabSearchQuery
+          ? `${filteredVillas.length} / ${villas.length} Villa মিলেছে`
+          : `মোট ${villas.length}টি Villa`;
+      }
+
+      if (filteredVillas.length === 0) {
+        tabsBar.innerHTML = `<span class="text-xs font-semibold text-rose-600">"${villaTabSearchQuery}" নামে কোনো Villa পাওয়া যায়নি।</span>`;
+        return;
+      }
+
+      tabsBar.innerHTML = filteredVillas.map(v => {
+        const hasPdf = (Array.isArray(v.pdfFiles) && v.pdfFiles.length > 0) || !!v.pdfUrl;
+        return `
+          <button data-tab="${v.tabName}" onclick="selectVillaTab('${v.tabName}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${v.tabName === activeVillaTab ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+            <i class="fa-solid fa-building text-blue-400"></i>
+            <span>${v.tabName}</span>
+            ${hasPdf ? '<i class="fa-solid fa-file-pdf text-rose-400" title="PDF Saved"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderVillaSheetView() {
+      renderVillaTabsBar();
+      populateVillaQuickJump();
 
       document.getElementById('sheetBannerVillaName').innerText = activeVillaTab;
       document.getElementById('sheetHeaderVillaTitle').innerText = activeVillaTab;
@@ -927,9 +1040,10 @@ If no cheques are found, return [].
       document.getElementById('printDateStamp').innerText = `Printed on: ${getDateOffsetStr(0)}`;
 
       const currentVillaObj = villas.find(v => v.tabName === activeVillaTab);
+      const pdfList = currentVillaObj && Array.isArray(currentVillaObj.pdfFiles) ? currentVillaObj.pdfFiles : [];
       const viewPdfBtn = document.getElementById('btnViewVillaPdf');
-      if (currentVillaObj && currentVillaObj.pdfUrl) {
-        viewPdfBtn.href = currentVillaObj.pdfUrl;
+      if (pdfList.length > 0 || (currentVillaObj && currentVillaObj.pdfUrl)) {
+        document.getElementById('villaPdfCountBadge').innerText = pdfList.length > 0 ? pdfList.length : 1;
         viewPdfBtn.classList.remove('hidden');
       } else {
         viewPdfBtn.classList.add('hidden');
@@ -1092,9 +1206,84 @@ If no cheques are found, return [].
       }
     }
 
-    async function handleVillaPdfUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+    /* ==================== MULTI-PDF SAVE & REPLACE ==================== */
+    function openPdfManagerModal(focusMode = 'upload') {
+      if (!activeVillaTab) return;
+      document.getElementById('pdfModalVillaLabel').innerText = activeVillaTab;
+      document.getElementById('pdfManagerFileInput').value = '';
+      const modeSelect = document.getElementById('pdfUploadMode');
+      modeSelect.value = 'save_new';
+      toggleReplaceTargetSelect();
+      renderPdfFilesList();
+      document.getElementById('modalPdfManager').classList.remove('hidden');
+    }
+
+    function toggleReplaceTargetSelect() {
+      const mode = document.getElementById('pdfUploadMode').value;
+      const wrap = document.getElementById('replaceTargetWrap');
+      const sel = document.getElementById('pdfReplaceTargetSelect');
+      const vObj = villas.find(v => v.tabName === activeVillaTab);
+      const files = (vObj && Array.isArray(vObj.pdfFiles)) ? vObj.pdfFiles : [];
+
+      if (mode === 'replace_existing' && files.length > 0) {
+        sel.innerHTML = files.map(f => `<option value="${f.name}">${f.name} (${f.uploadedAt || 'Saved'})</option>`).join('');
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+        if (mode === 'replace_existing' && files.length === 0) {
+          showToast("রিপ্লেস করার মতো কোনো পুরোনো PDF নেই, নতুন হিসেবে সেভ হবে।", "warn");
+          document.getElementById('pdfUploadMode').value = 'save_new';
+        }
+      }
+    }
+
+    function renderPdfFilesList() {
+      const box = document.getElementById('pdfFilesListBox');
+      const vObj = villas.find(v => v.tabName === activeVillaTab);
+      const files = (vObj && Array.isArray(vObj.pdfFiles)) ? vObj.pdfFiles : [];
+
+      if (files.length === 0) {
+        box.innerHTML = `<p class="text-slate-400 italic">এই ভিলার জন্য এখনো কোনো PDF সেভ করা হয়নি।</p>`;
+        return;
+      }
+
+      box.innerHTML = files.map((f, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-800 truncate">${idx + 1}. ${f.name}</div>
+            <div class="text-[10px] text-slate-500">${f.uploadedAt ? 'Saved: ' + f.uploadedAt : 'Drive PDF'}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a href="${f.url}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold">Open</a>
+            <button onclick="setMainPdfLink('${f.url}')" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-2 py-1 rounded-lg font-bold cursor-pointer" title="Pin as Primary">Pin</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function setMainPdfLink(url) {
+      const vObj = villas.find(v => v.tabName === activeVillaTab);
+      if (vObj) vObj.pdfUrl = url;
+      saveLocalCache();
+      showToast("Primary PDF আপডেট হয়েছে");
+      setBgSync(true);
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'set_active_pdf', tabName: activeVillaTab, pdfUrl: url })
+        });
+      } finally {
+        setBgSync(false);
+      }
+    }
+
+    async function executeVillaPdfAction() {
+      const input = document.getElementById('pdfManagerFileInput');
+      const file = input.files[0];
+      if (!file) {
+        showToast("অনুগ্রহ করে একটি PDF ফাইল সিলেক্ট করুন।", "error");
+        return;
+      }
       if (file.type !== 'application/pdf') {
         showToast("শুধুমাত্র PDF ফাইল সিলেক্ট করুন।", "error");
         return;
@@ -1104,7 +1293,9 @@ If no cheques are found, return [].
         return;
       }
 
-      const btn = document.getElementById('btnUploadVillaPdf');
+      const mode = document.getElementById('pdfUploadMode').value;
+      const targetFileName = mode === 'replace_existing' ? document.getElementById('pdfReplaceTargetSelect').value : '';
+      const btn = document.getElementById('btnConfirmPdfAction');
       const oldHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Uploading...`;
@@ -1118,25 +1309,33 @@ If no cheques are found, return [].
             body: JSON.stringify({
               action: 'upload_villa_pdf',
               tabName: activeVillaTab,
+              fileName: file.name,
+              mode: mode,
+              targetFileName: targetFileName,
               base64Data: base64Data
             })
           });
           const result = await res.json();
           if (result.status === 'success') {
             const vObj = villas.find(v => v.tabName === activeVillaTab);
-            if (vObj) vObj.pdfUrl = result.pdfUrl;
+            if (vObj) {
+              vObj.pdfUrl = result.pdfUrl;
+              vObj.pdfFiles = result.pdfFiles || vObj.pdfFiles;
+            }
             saveLocalCache();
             renderVillaSheetView();
-            showToast(`${activeVillaTab}-এর Merged PDF আপলোড হয়েছে!`);
+            renderPdfFilesList();
+            toggleReplaceTargetSelect();
+            input.value = '';
+            showToast(mode === 'replace_existing' ? "PDF সফলভাবে রিপ্লেস হয়েছে!" : "নতুন PDF সফলভাবে সেভ হয়েছে!");
           } else {
-            showToast("আপলোড ব্যর্থ হয়েছে", "error");
+            showToast("আপলোড ব্যর্থ হয়েছে: " + (result.message || ''), "error");
           }
         } catch (err) {
           showToast("পিডিএফ আপলোডে সমস্যা হয়েছে", "error");
         } finally {
           btn.disabled = false;
           btn.innerHTML = oldHtml;
-          event.target.value = '';
         }
       };
       reader.readAsDataURL(file);
@@ -1398,7 +1597,7 @@ If no cheques are found, return [].
       if (!tabName) return;
 
       if (!villas.some(v => v.tabName === tabName)) {
-        villas.push({ tabName, villaBuilding: tabName, payee: '', pdfUrl: '' });
+        villas.push({ tabName, villaBuilding: tabName, payee: '', pdfUrl: '', pdfFiles: [] });
       }
       closeModal('modalNewVilla');
       document.getElementById('inputNewTabName').value = '';
